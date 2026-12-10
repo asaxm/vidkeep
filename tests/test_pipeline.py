@@ -61,7 +61,7 @@ def test_youtube_4k_hdr_default_is_highest_and_lossless(make_client, samples, tm
     assert e["default_option_id"] == "337+251"           # 4K HDR VP9 + original-language Opus
     assert v["state"] == "ready", v
     out, r = fetch_file(c, j, tmp_path)
-    assert r.headers["content-type"] == "video/webm"     # VP9 + Opus kept as-is -> WebM, not forced into MP4
+    assert r.headers["content-type"] == "video/webm"     # VP9 + Opus kept exact in WebM
     s = media.summarize(media.probe(out))
     assert (s["video"]["width"], s["video"]["height"]) == (3840, 2160)
     assert s["video"]["codec"] == "vp9" and s["video"]["pix_fmt"] == "yuv420p10le"
@@ -145,11 +145,12 @@ def test_hevc_hlg_and_51_eac3_keep_hdr_and_get_apple_tag(make_client, samples, t
     assert v["report"]["lossless"] == {"video": "identical", "audio": "identical"}
 
 
-def test_av1_opus_goes_to_webm(make_client, samples, tmp_path):
+def test_av1_opus_goes_to_webm_losslessly(make_client, samples, tmp_path):
     c = make_client()
     a, e, v, j = run_download(c, "https://www.dailymotion.com/video/xvkdemo1")
     out, r = fetch_file(c, j, tmp_path)
     assert r.headers["content-type"] == "video/webm"
+    assert v["report"]["lossless"] == {"video": "identical", "audio": "identical"}
     assert frame_md5(out, "v") == frame_md5(src(samples, "av1_1080p.mp4"), "v")
 
 
@@ -228,3 +229,15 @@ def test_filename_uses_measured_resolution(make_client, tmp_path):
     c = make_client()
     a, e, v, j = run_download(c, "https://x.com/vidkeep/status/1000000000000000001")
     assert v["file"]["filename"].endswith("(1080p).mp4")
+
+
+def test_vp9_with_aac_is_remuxed_losslessly_into_mp4(tmp_path, samples):
+    """Instagram-style VP9 video + AAC audio -> MP4 (not MKV), bit-identical and decode-identical."""
+    out = str(tmp_path / "o.mp4")
+    v, a = src(samples, "yt_1080p60_vp9.webm"), src(samples, "yt_audio_aac.m4a")
+    media.remux(v, a, out, "mp4", "vp9", None, 120)
+    s = media.summarize(media.probe(out))
+    assert s["video"]["codec"] == "vp9" and s["audio"][0]["codec"] == "aac" and "mp4" in s["format_name"]
+    assert frame_md5(out, "v") == frame_md5(v, "v") and frame_md5(out, "a") == frame_md5(a, "a")
+    vs = media.summarize(media.probe(v))
+    assert media.compare_streams(v, vs, out, "v") == "identical"

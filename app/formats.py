@@ -17,10 +17,18 @@ ALLOWED_PROTOCOLS = {
     "http", "https", "m3u8", "m3u8_native", "http_dash_segments", "http_dash_segments_generator",
 }
 
-VIDEO_MP4 = {"h264", "hevc", "av1"}
-AUDIO_MP4 = {"aac", "mp3", "ac3", "eac3", "alac"}
+# Plays natively on iPhone/iPad/Mac (Photos, Files, QuickTime) as well as Android and desktop.
+VIDEO_APPLE = {"h264", "hevc"}
+AUDIO_APPLE = {"aac", "mp3", "ac3", "eac3", "alac"}
+# What the MP4 container can hold losslessly (stream copy). MKV only when MP4 cannot.
+VIDEO_MP4 = {"h264", "hevc", "av1", "vp9"}
+AUDIO_MP4 = {"aac", "mp3", "ac3", "eac3", "alac"}  # not Opus: its start padding decodes differently in MP4 (verified)
 VIDEO_WEBM = {"vp8", "vp9", "av1"}
 AUDIO_WEBM = {"opus", "vorbis"}
+
+
+def apple_playable(vfam: str | None, afam: str | None) -> bool:
+    return vfam in VIDEO_APPLE and (afam is None or afam in AUDIO_APPLE)
 
 VCODEC_RANK = {"av1": 6, "vp9": 5, "hevc": 4, "h264": 3, "vp8": 2}
 ACODEC_RANK = {"flac": 8, "alac": 7, "opus": 6, "vorbis": 5, "aac": 4, "mp3": 3, "eac3": 2, "ac3": 1}
@@ -79,12 +87,9 @@ def choose_container(vfam: str | None, afam: str | None, vext: str | None = None
         if vext == "webm" and (aext is None or aext.lower() in ("webm", "weba", "opus")):
             return "webm"
         return "mkv"
+    # MP4 first: it opens on phones (MKV and WebM do not open in iPhone Photos/Files).
     if afam is None:
-        if vfam in VIDEO_MP4:
-            return "mp4"
-        if vfam in VIDEO_WEBM:
-            return "webm"
-        return "mkv"
+        return "mp4" if vfam in VIDEO_MP4 else ("webm" if vfam in VIDEO_WEBM else "mkv")
     if vfam in VIDEO_MP4 and afam in AUDIO_MP4:
         return "mp4"
     if vfam in VIDEO_WEBM and afam in AUDIO_WEBM:
@@ -266,6 +271,7 @@ def make_option(v: dict, a: dict | None, *, compat: bool = False) -> dict:
         "separate_streams": a is not None,
         "watermarked": is_watermarked(v),
         "compat": compat,
+        "plays_everywhere": apple_playable(vfam, afam) and container == "mp4",
         "protocol": _proto(v),
     }
 
@@ -276,7 +282,10 @@ def _option_sort_key(o: dict, v: dict, a: dict | None) -> tuple:
     # same-resolution file with sound whose fps was unlisted). Then resolution, fps, HDR, codec.
     audio_rank = {True: 2, None: 1, False: 0}[o["has_audio"]]
     vk = video_key(v)
-    return vk[:2] + (audio_rank > 0,) + vk[2:5] + (audio_rank,) + vk[5:] + (audio_key(a) if a else ())
+    # Same size, frame rate and HDR: prefer the codecs every phone plays (seen live: Instagram
+    # serves 1080p as both VP9 and H.264; VP9 + AAC became an MKV that iPhones cannot open).
+    plays_everywhere = o["vcodec"] is None or o["plays_everywhere"]
+    return vk[:2] + (audio_rank > 0,) + vk[2:5] + (audio_rank, plays_everywhere) + vk[5:] + (audio_key(a) if a else ())
 
 
 def build_options(info: dict) -> dict:
@@ -292,7 +301,7 @@ def build_options(info: dict) -> dict:
     best_audio = audios[0] if audios else None
     best_lang = audio_key(best_audio)[0] if best_audio else None
     same_lang = [a for a in audios if audio_key(a)[0] == best_lang]
-    best_mp4_audio = next((a for a in same_lang if afamily(a.get("acodec")) in AUDIO_MP4), None)
+    best_mp4_audio = next((a for a in same_lang if afamily(a.get("acodec")) in AUDIO_APPLE), None)
 
     cands: list[tuple[tuple, dict]] = []
     for v in videos:
@@ -303,7 +312,7 @@ def build_options(info: dict) -> dict:
             continue
         o = make_option(v, best_audio)
         cands.append((_option_sort_key(o, v, best_audio), o))
-        if o["container"] != "mp4" and vfamily(v.get("vcodec")) in VIDEO_MP4 and best_mp4_audio and best_mp4_audio is not best_audio:
+        if not o["plays_everywhere"] and vfamily(v.get("vcodec")) in VIDEO_APPLE and best_mp4_audio and best_mp4_audio is not best_audio:
             o2 = make_option(v, best_mp4_audio, compat=True)
             cands.append((_option_sort_key(o2, v, best_mp4_audio), o2))
 
@@ -325,7 +334,7 @@ def build_options(info: dict) -> dict:
         if g["best"] is None:
             g["best"] = o
             primary.append(o)
-        elif o["container"] == "mp4" and g["best"]["container"] != "mp4" and g["mp4"] is None:
+        elif o["plays_everywhere"] and not g["best"]["plays_everywhere"] and g["mp4"] is None:
             g["mp4"] = o
             o = dict(o, compat=True)
             primary.append(o)

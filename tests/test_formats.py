@@ -25,7 +25,7 @@ def test_highest_is_default_and_fps_hdr_rank():
     ids = [o["id"] for o in r["options"]]
     assert ids[0] == "v4+a1"
     assert ids.index("v3+a1") < ids.index("v2+a1") < ids.index("v1+a1")
-    assert r["options"][0]["container"] == "mkv"  # vp9 + aac cannot go in mp4 or webm losslessly
+    assert r["options"][0]["container"] == "mp4"  # vp9 + aac: MP4 holds it losslessly (opens on phones; MKV doesn't)
 
 
 def test_original_language_and_no_drc():
@@ -51,9 +51,11 @@ def test_containers():
     assert choose_container("av1", "aac") == "mp4"
     assert choose_container("vp9", "opus") == "webm"
     assert choose_container("av1", "opus") == "webm"
+    assert choose_container("vp8", "vorbis") == "webm"
     assert choose_container("h264", "opus") == "mkv"
-    assert choose_container("vp9", "aac") == "mkv"
-    assert choose_container("vp9", None) == "webm"
+    assert choose_container("vp9", "aac") == "mp4"
+    assert choose_container("h264", "flac") == "mkv"
+    assert choose_container("vp9", None) == "mp4"
 
 
 def test_labels():
@@ -92,3 +94,24 @@ def test_rendition_with_sound_beats_silent_one_with_more_metadata():
     r = build_options(info)
     assert r["default_option_id"] == "8" and r["options"][0]["has_audio"] is None
     assert not r["silent"]
+
+
+def test_instagram_vp9_and_h264_same_size_picks_iphone_playable():
+    """Seen live: Instagram 1080p in VP9 and H.264 + AAC audio -> must default to H.264/AAC in MP4."""
+    info = {"formats": [
+        f("dash-1v", width=1080, height=1920, fps=30, vcodec="vp09.00.40.08", acodec="none", tbr=2500),
+        f("dash-2v", width=1080, height=1920, fps=30, vcodec="avc1.640028", acodec="none", tbr=2200),
+        f("dash-a", vcodec=None, acodec="mp4a.40.2", ext="m4a", abr=128),
+    ]}
+    r = build_options(info)
+    best = r["options"][0]
+    assert best["id"] == "dash-2v+dash-a" and best["container"] == "mp4" and best["plays_everywhere"]
+
+
+def test_vp9_only_goes_to_mp4_not_mkv():
+    info = {"formats": [
+        f("v", width=1080, height=1920, fps=30, vcodec="vp09.00.40.08", acodec="none"),
+        f("a", vcodec=None, acodec="mp4a.40.2", ext="m4a", abr=128),
+    ]}
+    o = build_options(info)["options"][0]
+    assert o["container"] == "mp4" and not o["plays_everywhere"]

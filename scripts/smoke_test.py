@@ -93,6 +93,7 @@ def run(platform_keys: list[str] | None = None, settings: Settings | None = None
     except (OSError, ValueError):
         previous = {}
     result_platforms = dict(previous)
+    conversion = None
     started = time.time()
     for key, name, _ in PLATFORMS:
         if platform_keys and key not in platform_keys:
@@ -116,6 +117,14 @@ def run(platform_keys: list[str] | None = None, settings: Settings | None = None
             if rec.get("error") in SKIP_CODES:
                 continue
             tests.append(rec)
+        if conversion is None:
+            for t in tests:
+                if t.get("ok") and t.get("_convert_option"):
+                    conversion = check_conversion(t["_url"], t["_convert_option"], t.get("_entry"), extractor, jobs)
+                    break
+        for t in tests:
+            for k in ("_url", "_convert_option", "_entry"):
+                t.pop(k, None)
         ok = sum(1 for t in tests if t["ok"])
         if not tests:
             status, note = "untested", "no public test link available"
@@ -132,16 +141,46 @@ def run(platform_keys: list[str] | None = None, settings: Settings | None = None
         _write(status_path, result_platforms, extractor, started, final=False)  # progress is visible while running
     jobs.shutdown()
     shutil.rmtree(work, ignore_errors=True)
-    return _write(status_path, result_platforms, extractor, started, final=True)
+    return _write(status_path, result_platforms, extractor, started, final=True, conversion=conversion)
 
 
-def _write(status_path: str, platforms: dict, extractor, started: float, final: bool) -> dict:
+def check_conversion(url: str, option_id: str, entry: tuple | None, extractor, jobs: JobManager) -> dict:
+    """Real iPhone conversion on this server: time it and check what it delivered."""
+    rec: dict = {"ok": False, "url_host": url.split("/")[2], "checked_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}
+    try:
+        info = extractor.extract(url)
+        e = info
+        idx, eid = (entry or (None, None))
+        if info.get("_type") in ("playlist", "multi_video"):
+            e = next(x for x in info["entries"] if x and str(x.get("id")) == str(eid))
+        opt = next(o for o in build_options(e)["options"] if o["id"] == option_id)
+        t0 = time.time()
+        job = jobs.submit(url=url, option_id=option_id, entry_index=idx, entry_id=eid, option=opt, title="conversion check",
+                          platform=detect_platform(url), client="smoke-convert")
+        while job.state not in ("ready", "error", "cancelled") and time.time() - t0 < 1800:
+            time.sleep(2)
+        rec["total_seconds"] = round(time.time() - t0, 1)
+        if job.state != "ready":
+            rec["error"] = job.error_code or job.state
+            return rec
+        v = job.report["output"]["video"]
+        rec.update(ok=True, convert_seconds=job.report.get("convert_seconds"), video_seconds=job.report["output"].get("duration"),
+                   width=v.get("display_width"), height=v.get("display_height"), vcodec=v.get("codec"), fps=v.get("fps"),
+                   audio=[a["codec"] for a in job.report["output"]["audio"]], size=job.size)
+    except Exception as exc:  # noqa: BLE001
+        rec["error"] = f"{type(exc).__name__}"
+    return rec
+
+
+def _write(status_path: str, platforms: dict, extractor, started: float, final: bool, conversion: dict | None = None) -> dict:
     data = {
         "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "environment": f"{socket.gethostname()} · yt-dlp {extractor.version()}" + ("" if final else " · check in progress"),
         "duration_s": round(time.time() - started),
         "platforms": platforms,
     }
+    if conversion is not None:
+        data["iphone_conversion"] = conversion
     os.makedirs(os.path.dirname(status_path) or ".", exist_ok=True)
     tmp = status_path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
@@ -178,6 +217,9 @@ def check_one(url: str, extractor, jobs: JobManager) -> dict:
             raise ExtractError(job.error_code or "timeout", detail=job.error_detail)
         out = job.report["output"]
         v = out["video"] or {}
+        conv = next((o["id"] for o in opts["options"] if o.get("converted")), None)
+        if conv:
+            rec.update(_url=url, _convert_option=conv, _entry=(idx, eid))
         rec.update(ok=True, width=v.get("display_width"), height=v.get("display_height"), fps=v.get("fps"),
                    vcodec=v.get("codec"), hdr=v.get("hdr"), acodec=(out["audio"][0]["codec"] if out["audio"] else None),
                    silent=job.report["silent"], container=job.container, size=job.size, duration=out.get("duration"),

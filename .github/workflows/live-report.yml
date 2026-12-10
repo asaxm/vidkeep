@@ -1,0 +1,39 @@
+# Copies the live site's public health and verification results into the repo (data/live_report.json),
+# so they can be reviewed without a browser. Commits carry [skip render] so they never redeploy the site.
+name: live-report
+on:
+  push:
+    paths: ["ops/request-live-report"]
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Fetch live status
+        run: |
+          SITE="${{ vars.SITE_URL || 'https://vidkeep.onrender.com' }}"
+          python3 - "$SITE" <<'PY'
+          import json, sys, urllib.request, datetime
+          site = sys.argv[1]
+          def get(path):
+              try:
+                  with urllib.request.urlopen(site + path, timeout=90) as r:
+                      return json.load(r)
+              except Exception as e:
+                  return {"error": repr(e)}
+          out = {"fetched_at": datetime.datetime.utcnow().isoformat(timespec="seconds") + "Z",
+                 "health": get("/api/health"), "platforms": get("/api/platforms")}
+          json.dump(out, open("data/live_report.json", "w"), indent=1, ensure_ascii=False)
+          PY
+      - name: Commit
+        run: |
+          git config user.name "vidkeep-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/live_report.json
+          git commit -m "Live report [skip render]" || exit 0
+          git pull --rebase -q && git push

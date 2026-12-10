@@ -270,3 +270,16 @@ def test_youtube_switched_off(make_client, tmp_path):
     r = analyze(c, "https://youtu.be/abc123")
     assert r.status_code == 422 and r.json()["error"]["code"] == "platform_disabled"
     assert all(p["key"] != "youtube" for p in c.get("/api/platforms").json()["platforms"])
+
+
+def test_smoke_runner_records_real_iphone_conversion(samples, tmp_path):
+    import os
+
+    from app.fake import FakeExtractor
+    from scripts.smoke_test import run
+    s = Settings(data_dir=str(tmp_path / "sc"), platform_status_file=str(tmp_path / "sc" / "status.json"))
+    os.makedirs(s.data_dir)
+    data = run(["instagram"], s, FakeExtractor(os.path.join(samples, "catalog.json")),
+               urls={"instagram": ["https://www.instagram.com/reel/VKDEMOVP9/"]})
+    conv = data["iphone_conversion"]
+    assert conv["ok"] and conv["vcodec"] == "h264" and (conv["width"], conv["height"]) == (1920, 1080) and conv["audio"] == ["aac"]

@@ -196,6 +196,7 @@ def create_app(s: Settings | None = None, extractor=None) -> Starlette:
     async def platforms(request: Request):
         data = registry.load()
         return JSONResponse({"generated_at": data.get("generated_at"), "environment": data.get("environment"),
+                             "iphone_conversion": data.get("iphone_conversion"),
                              "platforms": [p for p in registry.summary() if p["key"] not in s.disabled_platforms]})
 
     async def analyze(request: Request):

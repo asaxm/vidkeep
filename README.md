@@ -58,7 +58,7 @@ Last full live check: 10 Dec 2026, 12:30 UTC, on Render (Frankfurt), yt-dlp 2026
 | Snapchat, Bilibili, Tumblr | ❌ | Extraction/network refusals from this host |
 | Threads | not tested | No public test link available yet; add one to `data/test_urls.json` |
 
-To unlock the blocked platforms: a dedicated (non-personal) account's cookies via `COOKIES_FILE` (YouTube, Reddit, Vimeo, LinkedIn), and/or a residential `PROXY_URL` (paid, per GB) for IP blocks (YouTube, TikTok, Dailymotion).
+To unlock the blocked platforms: a dedicated (non-personal) account's cookies as a Render **Secret File** named `cookies.txt` (picked up automatically from `/etc/secrets/cookies.txt`; or set `COOKIES_FILE`) (YouTube, Reddit, Vimeo, LinkedIn), and/or a residential `PROXY_URL` (paid, per GB) for IP blocks (YouTube, TikTok, Dailymotion).
 
 ## Run locally
 
@@ -114,7 +114,8 @@ Free instances normally sleep after 15 minutes idle. `.github/workflows/keepaliv
 
 Platforms change often; yt-dlp usually ships fixes within days.
 
-1. **Automatic (VPS):** `vidkeep-update.timer` rebuilds the image weekly with the newest yt-dlp + FFmpeg, keeps serving only if the new build is healthy, then re-runs the platform verification. The website's support table updates itself.
+1. **Automatic (Render, live):** `.github/workflows/weekly-rebuild.yml` commits a heartbeat every Monday; the push makes Render rebuild with the newest yt-dlp/FFmpeg and keeps GitHub schedules active. The daily in-app check refreshes the support table; `keepalive.yml` pings every 10 minutes.
+2. **Automatic (VPS option):** `vidkeep-update.timer` rebuilds the image weekly with the newest yt-dlp + FFmpeg, keeps serving only if the new build is healthy, then re-runs the platform verification. The website's support table updates itself.
 2. **Self-check:** `SMOKE_INTERVAL_HOURS=168` re-verifies platforms from inside the app on any host.
 3. **When a platform breaks:** it shows as "Partly working"/"Temporarily unavailable" while the others keep working, because each site uses its own extractor. Run `deploy/update.sh` (or redeploy on Render) to pull the latest yt-dlp; if it still fails, check the yt-dlp issue tracker for that site.
 4. **CI:** `.github/workflows/ci.yml` runs the full test suite and a Docker build on every push and weekly.

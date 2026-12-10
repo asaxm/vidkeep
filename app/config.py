@@ -43,7 +43,8 @@ class Settings:
     access_code: str = field(default_factory=lambda: os.environ.get("ACCESS_CODE", ""))
     session_secret: str = field(default_factory=lambda: os.environ.get("SESSION_SECRET", ""))
     # Optional extractor credentials / routing (never logged).
-    cookies_file: str = field(default_factory=lambda: os.environ.get("COOKIES_FILE", ""))
+    cookies_file: str = field(default_factory=lambda: os.environ.get("COOKIES_FILE") or (
+        "/etc/secrets/cookies.txt" if os.path.isfile("/etc/secrets/cookies.txt") else ""))
     proxy_url: str = field(default_factory=lambda: os.environ.get("PROXY_URL", ""))
     # Re-run real platform verification every N hours in the background (0 = off).
     smoke_interval_h: int = field(default_factory=lambda: _int("SMOKE_INTERVAL_HOURS", 0))

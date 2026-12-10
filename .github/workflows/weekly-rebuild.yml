@@ -1,0 +1,25 @@
+# Weekly: commit a heartbeat file. The push makes Render rebuild the image, which installs the newest
+# yt-dlp / FFmpeg fixes, and keeps this repository "active" so GitHub never pauses the schedules.
+name: weekly-rebuild
+on:
+  schedule:
+    - cron: "41 2 * * 1"   # Mondays 05:41 Doha time
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  heartbeat:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check latest yt-dlp on PyPI
+        id: v
+        run: echo "ytdlp=$(curl -fsS https://pypi.org/pypi/yt-dlp/json | python3 -c 'import json,sys;print(json.load(sys.stdin)["info"]["version"])')" >> "$GITHUB_OUTPUT"
+      - name: Commit heartbeat
+        run: |
+          printf 'last_weekly_rebuild=%s\nlatest_ytdlp_on_pypi=%s\n' "$(date -u +%FT%TZ)" "${{ steps.v.outputs.ytdlp }}" > data/rebuild_heartbeat.txt
+          git config user.name "vidkeep-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/rebuild_heartbeat.txt
+          git commit -m "Weekly rebuild: yt-dlp ${{ steps.v.outputs.ytdlp }}"
+          git push

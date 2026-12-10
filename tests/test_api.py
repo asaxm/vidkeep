@@ -285,7 +285,7 @@ def test_smoke_runner_records_real_iphone_conversion(samples, tmp_path):
     s = Settings(data_dir=str(tmp_path / "sc"), platform_status_file=str(tmp_path / "sc" / "status.json"))
     os.makedirs(s.data_dir)
     data = run(["instagram"], s, FakeExtractor(os.path.join(samples, "catalog.json")),
-               urls={"instagram": ["https://www.instagram.com/reel/VKDEMOVP9/"]})
+               urls={"instagram": ["https://www.instagram.com/reel/VKDEMOVP9/"]}, convert_check=True)
     conv = data["iphone_conversion"]
     assert conv["ok"] and conv["vcodec"] == "h264" and (conv["width"], conv["height"]) == (1920, 1080) and conv["audio"] == ["aac"]
 

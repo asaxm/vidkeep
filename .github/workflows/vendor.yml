@@ -24,11 +24,9 @@ jobs:
           tar xzf mediabunny-*.tgz
           cd "$GITHUB_WORKSPACE"
           rm -rf app/static/vendor/mediabunny && mkdir -p app/static/vendor/mediabunny
-          (cd /tmp/pkg/package && find . -type f | sort) > app/static/vendor/mediabunny/PACKAGE_FILES.txt
-          cp /tmp/pkg/package/LICENSE* app/static/vendor/mediabunny/ 2>/dev/null || true
-          cp /tmp/pkg/package/package.json app/static/vendor/mediabunny/package.json
-          cp /tmp/pkg/package/dist/bundles/* app/static/vendor/mediabunny/ 2>/dev/null || true
-          cp /tmp/pkg/pack.json app/static/vendor/mediabunny/npm-pack.json
+          cp /tmp/pkg/package/LICENSE app/static/vendor/mediabunny/LICENSE
+          cp /tmp/pkg/package/dist/bundles/mediabunny.min.mjs app/static/vendor/mediabunny/
+          python3 -c "import json;p=json.load(open('/tmp/pkg/package/package.json'));json.dump({k:p[k] for k in ('name','version','license','homepage','repository') if k in p},open('app/static/vendor/mediabunny/package.json','w'),indent=1)"
           ls -la app/static/vendor/mediabunny
       - name: Commit
         run: |

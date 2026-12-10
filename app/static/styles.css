@@ -69,6 +69,7 @@ button:focus-visible, .button:focus-visible, summary:focus-visible, .option:focu
 .notice { border-radius: 12px; padding: 12px 14px; margin-block-end: 14px; font-size: 15px; }
 .notice.error { background: var(--danger-soft); color: var(--danger); }
 .notice.info { background: var(--accent-soft); }
+.notice.warn { background: var(--warn-soft); }
 .notice .row { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .notice button { min-height: 40px; padding: 8px 14px; }
 .spinner { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid currentColor; border-inline-end-color: transparent; animation: spin .8s linear infinite; display: inline-block; vertical-align: -3px; }

@@ -269,6 +269,8 @@ def test_iphone_conversion_option_for_vp9_only_top_quality(make_client, samples,
     assert e["default_option_id"] == "dash-1080v+dash-a"                     # original stays the default
     conv = next(o for o in e["options"] if o.get("converted"))
     assert conv["id"] == "dash-1080v+dash-a~h264" and conv["plays_everywhere"] and (conv["width"], conv["height"]) == (1920, 1080)
+    # the browser needs the source codec to decide whether the phone can convert it itself
+    assert conv["source_vcodec"] == "vp9" and any(o["id"] == "dash-1080v+dash-a" for o in e["options"])
     _, _, v, j = run_download(c, "https://www.instagram.com/reel/VKDEMOVP9/", option_id=conv["id"])
     assert v["state"] == "ready", v
     out, r = fetch_file(c, j, tmp_path)

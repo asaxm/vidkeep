@@ -18,7 +18,11 @@
       note_webm: "Best quality here is only available as VP9/AV1 + Opus, saved as WebM without conversion. It plays in browsers, Android and VLC; iPhone Photos can't open WebM — pick an “MP4 · plays everywhere” option if you need that.",
       note_mkv: "These streams can't be stored in MP4 without converting them, so the file is saved as MKV (plays in VLC and most desktop players, not in iPhone Photos).",
       note_wm: "The platform only offers a watermarked version of this video.",
-      note_convert: "This platform only provides this quality in VP9, which iPhone can't play, so the server converts it to H.264 at very high quality (same resolution, frame rate and length; audio kept as is). Takes about {m} min.",
+      note_convert: "This platform only provides this quality in VP9, which iPhone can't play, so the server converts it to H.264 at very high quality (same resolution, frame rate and length; audio kept as is). Your device can't do this conversion itself, so our free server does it, which is slow: it can take 30 minutes or more.",
+      note_convert_device: "This platform only provides this quality in VP9, which iPhone Photos can't play. After the download, your phone converts it to H.264 itself — usually in seconds — at very high quality: same resolution, frame rate and length, sound unchanged.",
+      st_fetching: "Getting the original file…", st_device: "Converting on your device (H.264, high quality)…", st_device_check: "Checking the converted file…",
+      device_fallback: "Your device couldn't convert this video, so the server is converting it instead. This is slow on our free server (30 minutes or more); you can also cancel and choose a quality that already plays on iPhone.",
+      proc_device: "Converted on your device to H.264 ({b} Mb/s, device encoder) in {s} s; audio copied unchanged",
       note_ios: "Selected the best version that plays on iPhone. {q} is also available above, but only in VP9, which iPhone Photos can't play (it plays on Android, PC and in VLC).",
       note_codec: "This quality only exists in VP9/AV1, which iPhone Photos may not play. Choose an option marked “MP4 · plays everywhere” if you need it on iPhone.",
       st_queued: "Waiting in line…", st_queued_pos: "Waiting in line (position {n})…", st_preparing: "Getting fresh links from the platform…",
@@ -93,7 +97,11 @@
       note_webm: "أعلى جودة هنا متاحة فقط بترميز VP9/AV1 مع Opus، وتُحفظ بصيغة WebM دون تحويل. تعمل في المتصفحات وأندرويد وVLC؛ تطبيق الصور في الآيفون لا يفتح WebM — اختر خيار «MP4 · يعمل في كل مكان» إن احتجت ذلك.",
       note_mkv: "لا يمكن حفظ هذه المسارات في MP4 دون تحويلها، لذا يُحفظ الملف بصيغة MKV (يعمل في VLC ومعظم مشغلات الكمبيوتر، وليس في صور الآيفون).",
       note_wm: "المنصة لا توفر سوى نسخة بعلامة مائية من هذا الفيديو.",
-      note_convert: "المنصة توفر هذه الجودة بترميز VP9 فقط ولا يشغّله الآيفون، لذا يحوّلها الخادم إلى H.264 بجودة عالية جدًا (نفس الدقة ومعدل الإطارات والمدة، والصوت كما هو). يستغرق نحو {m} دقيقة.",
+      note_convert: "المنصة توفر هذه الجودة بترميز VP9 فقط ولا يشغّله الآيفون، لذا يحوّلها الخادم إلى H.264 بجودة عالية جدًا (نفس الدقة ومعدل الإطارات والمدة، والصوت كما هو). جهازك لا يدعم هذا التحويل، لذا يقوم به خادمنا المجاني وهو بطيء: قد يستغرق 30 دقيقة أو أكثر.",
+      note_convert_device: "المنصة توفر هذه الجودة بترميز VP9 فقط ولا يفتحه تطبيق الصور في الآيفون. بعد التنزيل يحوّلها جهازك بنفسه إلى H.264 — عادةً خلال ثوانٍ — بجودة عالية جدًا: نفس الدقة ومعدل الإطارات والمدة، والصوت كما هو.",
+      st_fetching: "جارٍ جلب الملف الأصلي…", st_device: "جارٍ التحويل على جهازك (H.264 بجودة عالية)…", st_device_check: "جارٍ فحص الملف المحوَّل…",
+      device_fallback: "تعذّر على جهازك تحويل هذا الفيديو، لذا يحوّله الخادم بدلًا من ذلك. التحويل على خادمنا المجاني بطيء (30 دقيقة أو أكثر)، ويمكنك الإلغاء واختيار جودة تعمل على الآيفون مباشرة.",
+      proc_device: "حُوِّل على جهازك إلى H.264 ‏({b} ميغابت/ث، بمرمّز الجهاز) خلال {s} ث، والصوت منسوخ كما هو",
       note_ios: "اخترنا أفضل نسخة تعمل على الآيفون. الجودة {q} متاحة أيضًا في الأعلى لكن بترميز VP9 الذي لا يشغّله تطبيق الصور في الآيفون (تعمل على أندرويد والكمبيوتر وVLC).",
       note_codec: "هذه الجودة متاحة فقط بترميز VP9/AV1 وقد لا يشغّلها تطبيق الصور في الآيفون. اختر خيارًا مكتوبًا عليه «MP4 · يعمل في كل مكان» إن احتجته على الآيفون.",
       st_queued: "في قائمة الانتظار…", st_queued_pos: "في قائمة الانتظار (الترتيب {n})…", st_preparing: "جارٍ جلب روابط حديثة من المنصة…",
@@ -174,6 +182,14 @@
   let cfg = { retention_minutes: 60 };
   let analysis = null, entryIdx = 0, selected = null, job = null, pollTimer = null, lastJobView = null, lastError = null, platformsData = null;
   const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  // Converted options are converted on the device when it can (seconds, hardware encoder); the server is the fallback.
+  const devSupport = new Map();
+  const canDevice = (o) => {
+    if (!o || !o.converted || !window.VKConvert) return Promise.resolve(false);
+    if (!devSupport.has(o.id)) devSupport.set(o.id, window.VKConvert.supported(o).then((ok) => { o._device = ok; return ok; }));
+    return devSupport.get(o.id);
+  };
+  const baseId = (id) => id.replace(/~h264$/, "");
 
   const t = (key, vars) => {
     let s = (T[lang] && T[lang][key]) ?? T.en[key] ?? key;
@@ -381,19 +397,27 @@
     else if (o.container === "webm") { cn.hidden = false; cn.textContent = t("note_webm"); }
     else if (o.container === "mkv") { cn.hidden = false; cn.textContent = t("note_mkv"); }
     else if (o.vcodec && !o.plays_everywhere) { cn.hidden = false; cn.textContent = t("note_codec"); }
-    if (o.converted) { cn.hidden = false; cn.textContent = t("note_convert", { m: Math.max(1, Math.round((e.duration || 30) * 0.1 / 60 * 10) / 10) }); }
+    if (o.converted) {
+      cn.hidden = false;
+      const serverNote = () => t("note_convert");
+      cn.textContent = o._device === true ? t("note_convert_device") : serverNote();
+      if (o._device === undefined) canDevice(o).then((ok) => { if (selectedOption() === o) cn.textContent = ok ? t("note_convert_device") : serverNote(); });
+    }
     else if (e._iosSwitched && o.plays_everywhere) { cn.hidden = false; cn.textContent = t("note_ios", { q: e._iosSwitched }); }
     if (e.silent) { an.hidden = false; an.textContent = t("silent_badge"); }
     else if (o.has_audio == null) { an.hidden = false; an.textContent = t("audio_unknown_note"); }
   }
 
   // ------------------------------------------------------------------ jobs
-  async function startDownload() {
+  async function startDownload(forceServer) {
     const e = currentEntry(); if (!e || !selected) return;
     $("download").disabled = true; lastError = null; setNotice(null);
     try {
-      const r = await api("/api/jobs", { method: "POST", body: { analysis_id: analysis.analysis_id, entry: e.index, option_id: selected } });
-      job = { id: r.job_id, token: r.token };
+      const o = selectedOption();
+      const device = forceServer !== true && o && o.converted && await canDevice(o);
+      const r = await api("/api/jobs", { method: "POST", body: { analysis_id: analysis.analysis_id, entry: e.index, option_id: device ? baseId(selected) : selected } });
+      job = { id: r.job_id, token: r.token, device: device ? { label: o.label } : null };
+      if (device) window.VKConvert.warm();  // fetch the converter while the server downloads
       store.sset("vk_job", JSON.stringify(job));
       $("result").hidden = true; $("done").hidden = true; $("job").hidden = false;
       renderJob(r.job);
@@ -401,7 +425,7 @@
     } catch (err) {
       if (err.code === "auth_required") return showAccess();
       if (err.code === "quality_unavailable" && err.alternatives) { e.options = err.alternatives; selected = e.options[0] && e.options[0].id; renderAnalysis(); }
-      showError(err.code, { retry: err.temporary ? startDownload : (err.code === "analysis_expired" ? analyze : null) });
+      showError(err.code, { retry: err.temporary ? () => startDownload() : (err.code === "analysis_expired" ? analyze : null) });
     } finally { $("download").disabled = false; }
   }
 
@@ -415,6 +439,7 @@
         const v = await api(`/api/jobs/${job.id}?token=${encodeURIComponent(job.token)}`);
         renderJob(v);
         if (["queued", "preparing", "downloading", "retrying", "merging", "converting", "verifying"].includes(v.state)) poll(document.hidden ? 3000 : 800);
+        else if (v.state === "ready" && job && job.device) return;
         else store.sset("vk_job", null);
       } catch (e) {
         if (e.code === "not_found") { store.sset("vk_job", null); $("job").hidden = true; showError("expired"); return; }
@@ -425,7 +450,7 @@
 
   function renderJob(v) {
     lastJobView = v;
-    $("job-title").textContent = `${v.title} — ${v.option.label}`;
+    $("job-title").textContent = `${v.title} — ${job && job.device ? job.device.label : v.option.label}`;
     const pct = Math.round((v.progress || 0) * 100);
     $("bar-fill").style.width = `${pct}%`;
     $("bar-fill").parentElement.setAttribute("aria-valuenow", String(pct));
@@ -444,18 +469,18 @@
     }
     $("job-stats").textContent = stats.join(" · ");
     $("cancel").hidden = !active;
-    if (v.state === "ready") return renderDone(v);
+    if (v.state === "ready") return job && job.device ? deviceConvert(v) : renderDone(v);
     if (v.state === "error" || v.state === "cancelled" || v.state === "expired") {
       $("job").hidden = true;
       const code = v.state === "error" ? v.error.code : v.state;
       if (v.state === "error" && v.error.alternatives && v.error.alternatives.length && analysis) {
         const e = currentEntry(); if (e) { e.options = v.error.alternatives; e.more_options = []; e.default_option_id = e.options[0].id; selected = e.default_option_id; renderAnalysis(); $("result").hidden = false; }
       } else if (analysis) { $("result").hidden = false; }
-      showError(code, { retry: v.state === "error" && v.error.temporary ? startDownload : null });
+      showError(code, { retry: v.state === "error" && v.error.temporary ? () => startDownload() : null });
     }
   }
 
-  function renderDone(v) {
+  function renderDone(v, localUrl) {
     $("job").hidden = true; $("done").hidden = false;
     const f = v.file, r = v.report, out = r.output, vid = out.video || {};
     $("done-file").textContent = f.filename;
@@ -464,16 +489,16 @@
     if (vid.fps) meta.push(`${nf(vid.fps, { maximumFractionDigits: 3 })} fps`);
     meta.push(f.container.toUpperCase(), fmtBytes(f.size));
     $("done-meta").textContent = meta.join(" · ");
-    const href = `/api/jobs/${job.id}/file?token=${encodeURIComponent(job.token)}`;
+    const href = localUrl || `/api/jobs/${job.id}/file?token=${encodeURIComponent(job.token)}`;
     const save = $("save"); save.href = href; save.setAttribute("download", f.filename);
     $("ios-tip").hidden = !isIOS;
     $("silent-note").hidden = !r.silent;
-    const canShare = !!(navigator.canShare && window.File) && f.size < 300 * 1024 * 1024;
+    const canShare = !!(navigator.canShare && window.File) && f.size < 600 * 1024 * 1024;
     $("share").hidden = !canShare;
     $("share").onclick = async () => {
       $("share").disabled = true;
       try {
-        const blob = await (await fetch(href, { credentials: "same-origin" })).blob();
+        const blob = await (await fetch(href, localUrl ? {} : { credentials: "same-origin" })).blob();
         const file = new File([blob], f.filename, { type: f.content_type });
         if (navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
         else window.location.href = href;
@@ -490,7 +515,7 @@
     row("t_container", f.container.toUpperCase());
     if (out.duration) row("t_duration", fmtDur(out.duration));
     row("t_size", fmtBytes(f.size));
-    row("t_processing", r.processing.startsWith("original") ? t("proc_orig") : r.processing.startsWith("converted") ? r.processing : t("proc_copy"));
+    row("t_processing", localUrl ? r.processing : r.processing.startsWith("original") ? t("proc_orig") : r.processing.startsWith("converted") ? r.processing : t("proc_copy"));
     const ll = r.lossless || {};
     const lv = (x) => x === "identical" ? t("lossless_identical") : x === "original_file" ? t("lossless_original") : x === "framing_only" ? t("lossless_framing") : x === "identical_copy" ? t("lossless_identical") : x === "converted" ? t("lossless_converted") : "—";
     row("t_lossless", `${t("lv_video")}: ${lv(ll.video)}${ll.audio ? ` · ${t("lv_audio")}: ${lv(ll.audio)}` : ""}`, ll.video === "identical" || ll.video === "original_file");
@@ -499,12 +524,89 @@
     $("done").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
+
+  // ------------------------------------------------------------------ on-device conversion
+  function stageView(key, frac, stats) {
+    const pct = Math.round(frac * 100);
+    $("bar-fill").style.width = `${pct}%`;
+    $("bar-fill").parentElement.setAttribute("aria-valuenow", String(pct));
+    const stage = $("job-stage"); stage.replaceChildren();
+    const sp = document.createElement("span"); sp.className = "spinner"; stage.append(sp, ` ${t(key)}`);
+    $("job-stats").textContent = stats || `${pct}%`;
+  }
+
+  async function deviceConvert(v) {
+    if (job.device.running) return;
+    job.device.running = true;
+    store.sset("vk_job", null);
+    const ctl = new AbortController();
+    job.device.abort = ctl;
+    $("cancel").hidden = false;
+    $("cancel").onclick = () => ctl.abort();
+    const href = `/api/jobs/${job.id}/file?token=${encodeURIComponent(job.token)}`;
+    try {
+      stageView("st_fetching", 0.9);
+      const res = await fetch(href, { credentials: "same-origin", signal: ctl.signal });
+      if (!res.ok) throw new Error("fetch_failed");
+      const original = await res.blob();
+      const t0 = performance.now();
+      const { blob, report } = await window.VKConvert.convert(original, (p) => {
+        const el = (performance.now() - t0) / 1000;
+        const eta = p > 0.02 ? el * (1 - p) / p : null;
+        stageView("st_device", p, `${Math.round(p * 100)}%${eta != null ? ` · ~${fmtDur(eta)}` : ""}`);
+      }, ctl.signal);
+      stageView("st_device_check", 1, "");
+      const name = v.file.filename.replace(/\)\.[A-Za-z0-9]+$/, " iPhone).mp4");
+      renderDeviceDone(v, blob, report, name === v.file.filename ? v.file.filename.replace(/\.[A-Za-z0-9]+$/, "") + " (iPhone).mp4" : name);
+    } catch (err) {
+      $("cancel").onclick = cancelJob;
+      if (ctl.signal.aborted) { $("job").hidden = true; if (analysis) $("result").hidden = false; showError("cancelled"); return; }
+      console.warn("on-device conversion failed:", (err && err.message) || err);
+      // The device couldn't do it: let the server convert instead, and say so.
+      job = null;
+      $("job").hidden = true; if (analysis) $("result").hidden = false;
+      await startDownload(true);
+      if (job) setNotice("warn", t("device_fallback"));
+    }
+  }
+
+  function renderDeviceDone(v, blob, report, filename) {
+    $("cancel").onclick = cancelJob;
+    const url = URL.createObjectURL(blob);
+    const ov = report.output.video, oa = report.output.audio;
+    const vr = v.report, srcAudio = (vr.output.audio || [])[0], srcV = vr.output.video || {};
+    // Packet timestamps are microsecond-rounded; when within 1 % of the source rate, it is the source rate.
+    const sameFps = srcV.fps && Math.abs(ov.fps - srcV.fps) <= srcV.fps * 0.01;
+    const fps = sameFps ? srcV.fps : ov.fps;
+    const avcProfile = (cs) => ({ "42": "Constrained Baseline", "4d": "Main", "58": "Extended", "64": "High" })[(cs || "").slice(5, 7).toLowerCase()] || cs;
+    const synthetic = {
+      ...v,
+      file: { ...v.file, filename, container: "mp4", size: blob.size, content_type: "video/mp4" },
+      report: {
+        ...vr, silent: vr.silent,
+        processing: t("proc_device", { b: nf(report.bitrate / 1e6, { maximumFractionDigits: 1 }), s: nf(report.seconds, { maximumFractionDigits: 1 }) }),
+        lossless: { video: "converted", audio: report.audioCopied ? "identical_copy" : (oa ? "converted" : undefined) },
+        output: {
+          duration: report.output.duration,
+          video: { width: ov.width, height: ov.height, display_width: ov.width, display_height: ov.height, fps,
+            r_frame_rate: sameFps ? srcV.r_frame_rate : `${nf(ov.fps, { maximumFractionDigits: 3 })}`, codec: "h264", profile: avcProfile(ov.codecString), pix_fmt: "", bit_rate: ov.bitrate,
+            color_primaries: (vr.output.video || {}).color_primaries, color_transfer: (vr.output.video || {}).color_transfer,
+            color_space: (vr.output.video || {}).color_space, hdr: false },
+          audio: oa && srcAudio ? [srcAudio] : [],
+        },
+      },
+    };
+    renderDone(synthetic, url);
+  }
+
   async function cancelJob() {
     if (!job) return;
     try { renderJob(await api(`/api/jobs/${job.id}/cancel?token=${encodeURIComponent(job.token)}`, { method: "POST" })); } catch { /* ignore */ }
   }
 
   function reset() {
+    if (job && job.device && job.device.abort) job.device.abort.abort();
+    const sv = $("save"); if (sv.href.startsWith("blob:")) URL.revokeObjectURL(sv.href);
     stopPolling(); job = null; lastJobView = null; analysis = null; lastError = null; store.sset("vk_job", null);
     $("done").hidden = true; $("job").hidden = true; $("result").hidden = true; setNotice(null);
     $("url").value = ""; detect(); $("url").focus();
@@ -549,7 +651,7 @@
         catch { $("url").focus(); }
       };
     }
-    $("download").onclick = startDownload;
+    $("download").onclick = () => startDownload();
     $("cancel").onclick = cancelJob;
     $("again").onclick = reset;
     $("access-form").addEventListener("submit", submitAccess);

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import mimetypes
 import contextlib
 import hashlib
 import hmac
@@ -31,6 +32,7 @@ from .platforms import StatusRegistry, detect_platform, platform_from_extractor
 
 log = logging.getLogger("vidkeep")
 STATIC = os.path.join(os.path.dirname(__file__), "static")
+mimetypes.add_type("text/javascript", ".mjs")  # ES modules must be served as JavaScript
 ERROR_STATUS = {"invalid_url": 400, "blocked_destination": 400, "dns_failed": 400, "unsupported": 422, "rate_limited_local": 429,
                 "server_busy": 503, "too_many_active": 429, "not_found": 404, "expired": 410, "forbidden": 403, "auth_required": 401}
 
@@ -359,7 +361,7 @@ def create_app(s: Settings | None = None, extractor=None) -> Starlette:
             resp = await call_next(request)
             resp.headers.setdefault("Content-Security-Policy",
                                     "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self'; "
-                                    "script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+                                    "script-src 'self'; connect-src 'self' blob:; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
             resp.headers.setdefault("Referrer-Policy", "no-referrer")
             resp.headers.setdefault("X-Frame-Options", "DENY")
             resp.headers.setdefault("X-Content-Type-Options", "nosniff")

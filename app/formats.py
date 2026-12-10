@@ -370,6 +370,7 @@ def add_iphone_conversions(primary: list[dict]) -> list[dict]:
                 and not o["hdr"] and short > best_native):
             out.append(dict(o, id=o["id"] + CONVERT_SUFFIX, converted=True, plays_everywhere=True, compat=True,
                             vcodec="h264", vcodec_raw="avc1 (converted)", container="mp4",
+                            source_vcodec=o["vcodec"], source_container=o["container"],
                             acodec=o["acodec"] if o["acodec"] in AUDIO_APPLE else ("aac" if o["acodec"] else None),
                             filesize=None, filesize_is_estimate=True))
     return out

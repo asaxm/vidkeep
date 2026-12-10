@@ -26,8 +26,16 @@ jobs:
                       return json.load(r)
               except Exception as e:
                   return {"error": repr(e)}
+          def head(path):
+              try:
+                  req = urllib.request.Request(site + path, method="HEAD")
+                  with urllib.request.urlopen(req, timeout=90) as r:
+                      return {"status": r.status, "type": r.headers.get("content-type"), "bytes": r.headers.get("content-length")}
+              except Exception as e:
+                  return {"error": repr(e)}
           out = {"fetched_at": datetime.datetime.utcnow().isoformat(timespec="seconds") + "Z",
-                 "health": get("/api/health"), "platforms": get("/api/platforms")}
+                 "health": get("/api/health"), "platforms": get("/api/platforms"),
+                 "assets": {p: head(p) for p in ("/static/convert.js", "/static/vendor/mediabunny/mediabunny.min.mjs")}}
           json.dump(out, open("data/live_report.json", "w"), indent=1, ensure_ascii=False)
           PY
       - name: Commit

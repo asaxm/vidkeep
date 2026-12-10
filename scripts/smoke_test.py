@@ -37,6 +37,9 @@ from app.platforms import PLATFORMS, detect_platform  # noqa: E402
 
 PER_PLATFORM = int(os.environ.get("SMOKE_PER_PLATFORM", "3"))
 MAX_MB = int(os.environ.get("SMOKE_MAX_MB", "300"))
+# The server-side iPhone conversion is only a fallback (phones convert on the device). On the free host it takes
+# ~40 min of CPU for a reel, so the daily check does not run it unless asked (SMOKE_CONVERT=1).
+SMOKE_CONVERT = os.environ.get("SMOKE_CONVERT", "0") == "1"
 SKIP_CODES = {"playlist_not_supported", "too_large", "too_long", "live_not_supported"}
 
 
@@ -76,7 +79,7 @@ def ytdlp_test_urls() -> dict[str, list[str]]:
 
 
 def run(platform_keys: list[str] | None = None, settings: Settings | None = None, extractor=None,
-        urls: dict[str, list[str]] | None = None, busy=None) -> dict:
+        urls: dict[str, list[str]] | None = None, busy=None, convert_check: bool = False) -> dict:
     s = settings or default_settings
     netguard.install_guard()
     if extractor is None:
@@ -119,7 +122,7 @@ def run(platform_keys: list[str] | None = None, settings: Settings | None = None
                 continue
             tests.append(rec)
         convert_candidate = None
-        if conversion is None:
+        if conversion is None and (SMOKE_CONVERT or convert_check):
             convert_candidate = next((t for t in tests if t.get("ok") and t.get("_convert_option")), None)
             if convert_candidate:
                 convert_candidate = (convert_candidate["_url"], convert_candidate["_convert_option"], convert_candidate.get("_entry"))
@@ -163,7 +166,7 @@ def check_conversion(url: str, option_id: str, entry: tuple | None, extractor, j
         job = jobs.submit(url=url, option_id=option_id, entry_index=idx, entry_id=eid, option=opt, title="conversion check",
                           platform=detect_platform(url), client="smoke-convert")
         diag.smoke_set(stage="iphone_conversion")
-        while job.state not in ("ready", "error", "cancelled") and time.time() - t0 < 1800:
+        while job.state not in ("ready", "error", "cancelled") and time.time() - t0 < 3600:
             diag.smoke_set(job_state=job.state, progress=round(job.progress or 0, 3), elapsed_s=round(time.time() - t0))
             time.sleep(5)
         rec["total_seconds"] = round(time.time() - t0, 1)

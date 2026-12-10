@@ -210,10 +210,14 @@ class YtDlpExtractor:
                 with yt_dlp.YoutubeDL(self._params(tmp, logger)) as ydl:
                     info = ydl.extract_info(url, download=False)
                     clean = ydl.sanitize_info(info)
-                try:
-                    enrich_unknown_formats(clean, tmp)
-                except Exception:  # noqa: BLE001 - enrichment is best effort
-                    pass
+
+                    def opener(u, headers):
+                        from yt_dlp.networking import Request
+                        return ydl.urlopen(Request(u, headers=headers))
+                    try:
+                        enrich_unknown_formats(clean, tmp, opener=opener)
+                    except Exception:  # noqa: BLE001 - enrichment is best effort
+                        pass
                 return clean
             except Exception as exc:  # noqa: BLE001 - every failure becomes a coded error
                 self._raise(exc, logger)
@@ -309,7 +313,7 @@ _CODEC_TAGS = {"h264": "avc1", "hevc": "hvc1", "vp9": "vp09", "av1": "av01", "vp
                "aac": "mp4a.40.2", "opus": "opus", "mp3": "mp3", "ac3": "ac-3", "eac3": "ec-3", "vorbis": "vorbis"}
 
 
-def probe_head(url: str, headers: dict | None, workdir: str, max_bytes: int = 512 * 1024) -> dict | None:
+def probe_head(url: str, headers: dict | None, workdir: str, max_bytes: int = 512 * 1024, opener=None) -> dict | None:
     """Read only the first bytes of a progressive file (moov/header is at the start) and ffprobe them,
     to learn the real resolution and codecs of formats the platform lists without metadata.
     Goes through requests (covered by the network guard); FFmpeg only ever reads the local file."""
@@ -319,6 +323,28 @@ def probe_head(url: str, headers: dict | None, workdir: str, max_bytes: int = 51
         return None
     h = {k: v for k, v in (headers or {}).items() if k.lower() not in ("range", "accept-encoding")}
     h["Range"] = f"bytes=0-{max_bytes - 1}"
+    if opener is not None:
+        # through yt-dlp's own networking: the platform's cookies/impersonation apply (TikTok needs them)
+        try:
+            resp = opener(url, h)
+            try:
+                if getattr(resp, "status", 200) not in (200, 206):
+                    return None
+                data = resp.read(max_bytes)
+            finally:
+                resp.close()
+        except Exception:  # noqa: BLE001 - best effort
+            return None
+        with tempfile.NamedTemporaryFile(dir=workdir, suffix=".head", delete=False) as fh:
+            fh.write(data)
+            path = fh.name
+        try:
+            return probe_file_fields(path)
+        finally:
+            try:
+                os.remove(path)
+            except OSError:
+                pass
     try:
         with requests.get(url, headers=h, stream=True, timeout=(5, 10)) as r:
             if r.status_code not in (200, 206):
@@ -349,36 +375,70 @@ def probe_file_fields(path: str) -> dict | None:
     except media.MediaError:
         return None
     v = s.get("video")
-    if not v or not v.get("width"):
+    a = s["audio"][0] if s.get("audio") else None
+    if (not v or not v.get("width")) and not a:
         return None
-    out = {"width": v["display_width"], "height": v["display_height"],
-           "vcodec": _CODEC_TAGS.get(v["codec"], v["codec"]), "_probed": True}
-    out["acodec"] = _CODEC_TAGS.get(s["audio"][0]["codec"], s["audio"][0]["codec"]) if s["audio"] else "none"
+    out: dict = {"_probed": True}
+    if v and v.get("width"):
+        out.update(width=v["display_width"], height=v["display_height"], vcodec=_CODEC_TAGS.get(v["codec"], v["codec"]))
+    out["acodec"] = _CODEC_TAGS.get(a["codec"], a["codec"]) if a else "none"
+    if a:
+        # the moov at the start of the file holds every sample size, so the bitrate is exact
+        if a.get("bit_rate"):
+            out["abr"] = round(a["bit_rate"] / 1000, 1)
+        if a.get("sample_rate"):
+            out["asr"] = a["sample_rate"]
+        if a.get("channels"):
+            out["audio_channels"] = a["channels"]
+        if a.get("profile"):
+            out["audio_profile"] = a["profile"]
     return out
 
 
-def enrich_unknown_formats(info: dict, workdir: str, limit: int = 6) -> None:
-    """Fill in width/height/codecs for progressive formats the extractor left blank (seen live:
-    Instagram lists its H.264 files with no resolution or codec)."""
+def enrich_unknown_formats(info: dict, workdir: str, limit: int = 10, opener=None) -> None:
+    """Measure what platforms leave out, from the first 512 KB of each file:
+    * width/height/codecs of progressive files listed blank (seen live: Instagram's H.264 files);
+    * the audio inside progressive files (bitrate, profile), because platforms serve the same video
+      with very different audio (seen live: TikTok 32 kb/s HE-AACv2 in one variant, 64 kb/s AAC-LC in
+      another; Instagram 66 kb/s HE-AAC in DASH but AAC-LC in its progressive files)."""
+    import re
     from concurrent.futures import ThreadPoolExecutor
 
-    from .formats import is_audio_only, usable
+    from .formats import has_audio, is_audio_only, pixels, usable
     entries = info.get("entries") if info.get("_type") in ("playlist", "multi_video") else [info]
-    todo = []
+    todo: list[dict] = []
     for e in entries or []:
-        for f in (e or {}).get("formats") or []:
-            proto = str(f.get("protocol") or "https")
-            if (usable(f) and not is_audio_only(f) and proto in ("http", "https") and f.get("url")
-                    and (not f.get("width") or not f.get("vcodec") or f.get("vcodec") == "none" and not f.get("acodec"))):
-                todo.append(f)
-    todo = todo[:limit]
-    if not todo:
+        fmts = [f for f in (e or {}).get("formats") or [] if usable(f) and str(f.get("protocol") or "https") in ("http", "https") and f.get("url")]
+        blank = [f for f in fmts if not is_audio_only(f)
+                 and (not f.get("width") or not f.get("vcodec") or f.get("vcodec") == "none" and not f.get("acodec"))]
+        # audio of progressive files, largest pictures first (those are the ones that can win)
+        av = sorted((f for f in fmts if not is_audio_only(f) and has_audio(f) is not False and not f.get("abr") and f not in blank),
+                    key=pixels, reverse=True)
+        todo += blank + av
+    seen: dict[str, dict] = {}
+    unique: list[dict] = []
+    twins: list[tuple[dict, str]] = []
+    for f in todo:
+        # TikTok lists each file twice ("…-0", "…-1": two CDNs) - measure one, copy to the other
+        stem = re.sub(r"-\d+$", "", str(f.get("format_id")))
+        if stem in seen:
+            twins.append((f, stem))
+            continue
+        seen[stem] = f
+        unique.append(f)
+    unique = unique[:limit]
+    if not unique:
         return
     with ThreadPoolExecutor(max_workers=4) as pool:
-        results = list(pool.map(lambda f: probe_head(f["url"], f.get("http_headers"), workdir), todo))
-    for f, res in zip(todo, results, strict=True):
+        results = list(pool.map(lambda f: probe_head(f["url"], f.get("http_headers"), workdir, opener=opener), unique))
+    measured: dict[str, dict] = {}
+    for f, res in zip(unique, results, strict=True):
         if res:
             f.update({k: v for k, v in res.items() if v is not None})
+            measured[re.sub(r"-\d+$", "", str(f.get("format_id")))] = res
+    for f, stem in twins:
+        if stem in measured:
+            f.update({k: v for k, v in measured[stem].items() if v is not None})
 
 
 def fetch_thumbnail(url: str, max_bytes: int = 5 * 1024 * 1024) -> tuple[bytes, str]:

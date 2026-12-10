@@ -45,10 +45,13 @@ class FakeExtractor:
         # mirror YtDlpExtractor.enrich_unknown_formats with the local sample files
         for e in (info.get("entries") or [info]):
             for f in e.get("formats") or []:
-                if f.get("_path") and not f.get("width") and f.get("vcodec") is None and f.get("_unlabelled"):
+                blank = not f.get("width") and f.get("vcodec") is None and f.get("_unlabelled")
+                # like the real extractor: also measure the sound inside files that carry picture + sound
+                sound = f.get("width") and f.get("vcodec") not in (None, "none") and f.get("acodec") not in (None, "none") and not f.get("abr")
+                if f.get("_path") and (blank or sound):
                     res = probe_file_fields(os.path.join(self.base, f["_path"]))
                     if res:
-                        f.update(res)
+                        f.update({k: v for k, v in res.items() if v is not None and (blank or k in ("abr", "asr", "audio_channels", "audio_profile", "_probed"))})
         return info
 
     def download(self, url, option_id, entry_index, entry_id, workdir, progress, cancelled, limits) -> dict:

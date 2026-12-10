@@ -158,6 +158,28 @@ def main(out: str) -> None:
             {"format_id": "1", "ext": "mp4", "vcodec": None, "acodec": None, "protocol": "https", "_path": "yt_360p_progressive.mp4", "_unlabelled": True},
         ]}}
 
+    # --- Same video, different sound (seen live): Instagram's DASH audio is low-bitrate HE-AAC while its
+    # progressive files carry AAC-LC; TikTok's HEVC variant has 32 kb/s sound, its H.264 variant 128 kb/s.
+    ff(*asrc(), "-c:a", "aac", "-b:a", "48k", "-vn", P("ig_audio_low.m4a"))
+    ff(*vsrc(720, 1280, 30), *asrc(), *x264, "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", P("ig_720_prog_128k.mp4"))
+    catalog["https://www.instagram.com/reel/VKDEMOAUDIO/"] = {"info": {
+        "id": "VKDEMOAUDIO", "title": "Demo — Instagram better sound in progressive file", "duration": 3, "extractor_key": "Instagram",
+        "thumbnail": None, "formats": [
+            {"format_id": "dash-1080v", "ext": "mp4", "width": 1920, "height": 1080, "vcodec": "vp09.00.40.08", "acodec": "none", "tbr": 3000, "protocol": "https", "_path": "yt_1080p60_vp9.webm"},
+            {"format_id": "dash-a", "ext": "m4a", "vcodec": None, "acodec": "mp4a.40.5", "abr": 48, "asr": 48000, "protocol": "https", "_path": "ig_audio_low.m4a"},
+            {"format_id": "1", "ext": "mp4", "vcodec": None, "acodec": None, "protocol": "https", "_path": "ig_720_prog_128k.mp4", "_unlabelled": True},
+        ]}}
+    ff(*vsrc(576, 1024, 30), *asrc(), "-c:v", "libx265", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-tag:v", "hvc1",
+       "-c:a", "aac", "-b:a", "32k", "-movflags", "+faststart", P("tt_hevc_32k.mp4"))
+    ff(*vsrc(576, 1024, 30), *asrc(), *x264, "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", P("tt_h264_128k.mp4"))
+    catalog["https://www.tiktok.com/@vidkeep/video/7000000000000000777"] = {"info": {
+        "id": "7000000000000000777", "title": "Demo — TikTok variants with different sound", "duration": 3, "extractor_key": "TikTok",
+        "thumbnail": None, "formats": [
+            {"format_id": "bytevc1_540p_331608-0", "ext": "mp4", "width": 576, "height": 1024, "vcodec": "h265", "acodec": "aac", "tbr": 331, "protocol": "https", "_path": "tt_hevc_32k.mp4"},
+            {"format_id": "bytevc1_540p_331608-1", "ext": "mp4", "width": 576, "height": 1024, "vcodec": "h265", "acodec": "aac", "tbr": 331, "protocol": "https", "_path": "tt_hevc_32k.mp4"},
+            {"format_id": "h264_540p_989516-0", "ext": "mp4", "width": 576, "height": 1024, "vcodec": "h264", "acodec": "aac", "tbr": 989, "protocol": "https", "_path": "tt_h264_128k.mp4"},
+        ]}}
+
     # --- Error cases
     catalog["https://www.youtube.com/watch?v=vkprivate00"] = {"error": "private"}
     catalog["https://www.facebook.com/watch/?v=1000000000000001"] = {"error": "unavailable"}

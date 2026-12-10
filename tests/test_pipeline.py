@@ -296,3 +296,45 @@ def test_no_conversion_offered_when_iphone_version_exists_at_same_size():
         {"format_id": "a", "protocol": "https", "ext": "m4a", "vcodec": None, "acodec": "mp4a.40.2", "abr": 128},
     ]}
     assert not any(o.get("converted") for o in build_options(info)["options"])
+
+
+def test_instagram_takes_the_clearer_sound_from_its_progressive_file(make_client, samples, tmp_path):
+    """Seen live: Instagram's DASH audio is 66 kb/s HE-AAC while its progressive files carry AAC-LC.
+    The 1080p video is paired with the better sound, copied bit for bit (no re-encoding)."""
+    c = make_client()
+    url = "https://www.instagram.com/reel/VKDEMOAUDIO/"
+    e = c.post("/api/analyze", json={"url": url}).json()["entries"][0]
+    top = e["options"][0]
+    assert top["id"] == "dash-1080v+1" and (top["width"], top["height"]) == (1920, 1080), top
+    _, _, v, j = run_download(c, url, option_id=top["id"])
+    assert v["state"] == "ready", v
+    out, _ = fetch_file(c, j, tmp_path)
+    s = media.summarize(media.probe(out))
+    assert s["video"]["codec"] == "vp9" and (s["video"]["width"], s["video"]["height"]) == (1920, 1080)
+    assert s["audio"][0]["bit_rate"] > 100_000
+    assert frame_md5(out, "a") == frame_md5(src(samples, "ig_720_prog_128k.mp4"), "a")       # sound copied unchanged
+    assert v["report"]["lossless"]["audio"] == "identical"
+
+
+def test_tiktok_prefers_the_variant_with_clearer_sound(make_client, samples, tmp_path):
+    """Seen live: TikTok's HEVC variant carried 32 kb/s HE-AACv2, its H.264 variant 64-128 kb/s AAC.
+    Same picture size -> the variant with the better (measured) sound wins."""
+    c = make_client()
+    url = "https://www.tiktok.com/@vidkeep/video/7000000000000000777"
+    e = c.post("/api/analyze", json={"url": url}).json()["entries"][0]
+    assert e["default_option_id"] == "h264_540p_989516-0", [o["id"] for o in e["options"]]
+    _, _, v, j = run_download(c, url, option_id=e["default_option_id"])
+    out, _ = fetch_file(c, j, tmp_path)
+    assert media.summarize(media.probe(out))["audio"][0]["bit_rate"] > 100_000
+
+
+def test_effective_bitrate_compares_codecs_fairly():
+    from app.formats import build_options
+    info = {"formats": [
+        {"format_id": "hevc", "protocol": "https", "ext": "mp4", "width": 576, "height": 1024, "vcodec": "h265", "acodec": "aac", "tbr": 331, "abr": 64},
+        {"format_id": "avc", "protocol": "https", "ext": "mp4", "width": 576, "height": 1024, "vcodec": "h264", "acodec": "aac", "tbr": 989, "abr": 64},
+        {"format_id": "hevc-hi", "protocol": "https", "ext": "mp4", "width": 576, "height": 1024, "vcodec": "h265", "acodec": "aac", "tbr": 800, "abr": 64},
+    ]}
+    assert build_options(info)["default_option_id"] == "hevc-hi"   # 800 × 1.5 beats 989 × 1.0
+    info["formats"].pop()
+    assert build_options(info)["default_option_id"] == "avc"       # 331 × 1.5 loses to 989

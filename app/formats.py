@@ -31,6 +31,9 @@ def apple_playable(vfam: str | None, afam: str | None) -> bool:
     return vfam in VIDEO_APPLE and (afam is None or afam in AUDIO_APPLE)
 
 VCODEC_RANK = {"av1": 6, "vp9": 5, "hevc": 4, "h264": 3, "vp8": 2}
+# Rough coding efficiency vs H.264, to compare same-size renditions in different codecs by bitrate
+# (seen live: TikTok's 331 kb/s HEVC variant outranked its 989 kb/s H.264 variant on codec alone).
+VCODEC_EFFICIENCY = {"av1": 1.8, "vp9": 1.4, "hevc": 1.5, "h264": 1.0, "vp8": 0.9}
 ACODEC_RANK = {"flac": 8, "alac": 7, "opus": 6, "vorbis": 5, "aac": 4, "mp3": 3, "eac3": 2, "ac3": 1}
 
 MIME = {"mp4": "video/mp4", "webm": "video/webm", "mkv": "video/x-matroska", "mov": "video/quicktime"}
@@ -179,10 +182,21 @@ def video_key(f: dict) -> tuple:
         pixels(f),
         round(_num(f.get("fps"))),
         is_hdr(f),
+        _num(f.get("vbr") or f.get("tbr")) * VCODEC_EFFICIENCY.get(vfamily(f.get("vcodec")) or "", 1.0),
         VCODEC_RANK.get(vfamily(f.get("vcodec")) or "", 0),
-        _num(f.get("vbr") or f.get("tbr")),
         _num(f.get("filesize") or f.get("filesize_approx")),
     )
+
+
+def audio_tier(f: dict | None) -> int:
+    """Coarse audio quality of a stream that carries sound, from its measured or listed bitrate.
+    Unknown counts as middling, so a measured poor track (e.g. 32 kb/s) loses to it."""
+    if not f:
+        return 0
+    abr = _num(f.get("abr"))
+    if not abr:
+        return 2
+    return 4 if abr >= 112 else 3 if abr >= 80 else 2 if abr >= 56 else 1 if abr >= 40 else 0
 
 
 def _is_drc(f: dict) -> bool:
@@ -285,7 +299,9 @@ def _option_sort_key(o: dict, v: dict, a: dict | None) -> tuple:
     # Same size, frame rate and HDR: prefer the codecs every phone plays (seen live: Instagram
     # serves 1080p as both VP9 and H.264; VP9 + AAC became an MKV that iPhones cannot open).
     plays_everywhere = o["vcodec"] is None or o["plays_everywhere"]
-    return vk[:2] + (audio_rank > 0,) + vk[2:5] + (audio_rank, plays_everywhere) + vk[5:] + (audio_key(a) if a else ())
+    # Same picture size: the cleaner sound wins before video bitrate (people hear a 32 kb/s track).
+    tier = audio_tier(a if a is not None else (v if o["has_audio"] is not False else None))
+    return vk[:2] + (audio_rank > 0,) + vk[2:5] + (audio_rank, plays_everywhere, tier) + vk[5:] + (audio_key(a) if a else ())
 
 
 def build_options(info: dict) -> dict:
@@ -299,6 +315,15 @@ def build_options(info: dict) -> dict:
         return {"options": [], "more": [], "default_option_id": None, "silent": False, "audio_unknown": False}
 
     best_audio = audios[0] if audios else None
+    # A progressive file can carry better sound than the audio-only stream (seen live: Instagram's DASH
+    # audio is 66 kb/s HE-AAC, its progressive files carry AAC-LC). When measured clearly better, take
+    # the sound from that file (copied, not re-encoded) for the video-only streams.
+    if best_audio is not None and _num(best_audio.get("abr")):
+        richer = [f for f in videos if f.get("_probed") and has_audio(f) is True and _num(f.get("abr")) >= _num(best_audio.get("abr")) * 1.25
+                  and afamily(f.get("acodec")) in AUDIO_APPLE and _proto(f) in ("http", "https")]
+        if richer:
+            best_audio = max(richer, key=lambda f: (_num(f.get("abr")), -_num(f.get("tbr"))))
+            audios = [best_audio] + audios
     best_lang = audio_key(best_audio)[0] if best_audio else None
     same_lang = [a for a in audios if audio_key(a)[0] == best_lang]
     best_mp4_audio = next((a for a in same_lang if afamily(a.get("acodec")) in AUDIO_APPLE), None)

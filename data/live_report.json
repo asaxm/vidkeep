@@ -1,5 +1,5 @@
 {
- "fetched_at": "2026-12-10T14:54:53Z",
+ "fetched_at": "2026-12-10T14:59:12Z",
  "health": {
   "ok": true,
   "extractor": "yt-dlp",
@@ -9,16 +9,16 @@
   "demo": false,
   "diag": {
    "boot_at": "2026-12-10T14:43:44+00:00",
-   "uptime_s": 673,
+   "uptime_s": 931,
    "smoke": {
     "since": "2026-12-10T14:49:34+00:00",
     "stage": "iphone_conversion",
     "job_state": "converting",
-    "progress": 0.509,
-    "elapsed_s": 320
+    "progress": 0.553,
+    "elapsed_s": 580
    },
    "memory": {
-    "current_mb": 440,
+    "current_mb": 454,
     "peak_mb": 489,
     "limit_mb": 512,
     "oom": 0,

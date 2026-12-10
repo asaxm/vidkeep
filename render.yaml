@@ -1,0 +1,30 @@
+# Render Blueprint - zero-cost trial option (free web service). Limits: sleeps after 15 min idle
+# (about 1 min to wake), 512 MB RAM, temporary disk, and Render may suspend free services with
+# unusually high outbound traffic. Fine for light personal use; use the VPS setup for reliability.
+services:
+  - type: web
+    name: vidkeep
+    runtime: docker
+    plan: free
+    region: frankfurt     # closest Render region to Qatar
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: TRUST_PROXY
+        value: "1"
+      - key: MAX_WORKERS
+        value: "2"
+      - key: MAX_FILESIZE_MB
+        value: "1024"
+      - key: RETENTION_MIN
+        value: "30"
+      - key: SMOKE_INTERVAL_HOURS     # real-download platform check 2 min after start, then daily
+        value: "24"
+      - key: SMOKE_PER_PLATFORM
+        value: "2"
+      - key: SMOKE_MAX_MB
+        value: "150"
+      - key: ACCESS_CODE
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true

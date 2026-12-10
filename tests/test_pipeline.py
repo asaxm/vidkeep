@@ -1,0 +1,218 @@
+"""End-to-end quality tests: real media files go through the real job pipeline (download ->
+lossless assembly -> verification -> HTTP delivery) and the delivered file is compared with
+the source streams using ffprobe, packet hashes and decoded-frame hashes."""
+import hashlib
+import json
+import os
+import subprocess
+import urllib.parse
+
+import pytest
+
+from app import media
+from tests.conftest import wait_job
+
+FF = media.FFMPEG
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def frame_md5(path, kind):
+    """MD5 of every *decoded* frame/sample block - equal output means no quality change at all."""
+    r = subprocess.run([FF, "-nostdin", "-v", "error", "-i", path, "-map", f"0:{kind}:0", "-f", "md5", "-"], capture_output=True, check=True)
+    return r.stdout.decode().strip()
+
+
+def run_download(client, url, option_id=None, entry=None):
+    r = client.post("/api/analyze", json={"url": url})
+    assert r.status_code == 200, r.text
+    a = r.json()
+    e = a["entries"][0] if entry is None else next(x for x in a["entries"] if x["index"] == entry)
+    oid = option_id or e["default_option_id"]
+    r = client.post("/api/jobs", json={"analysis_id": a["analysis_id"], "entry": e["index"], "option_id": oid})
+    assert r.status_code == 202, r.text
+    j = r.json()
+    v = wait_job(client, j["job_id"], j["token"])
+    return a, e, v, j
+
+
+def fetch_file(client, j, tmp_path, name="out"):
+    r = client.get(f"/api/jobs/{j['job_id']}/file", params={"token": j["token"]})
+    assert r.status_code == 200
+    ext = r.headers["content-disposition"].rsplit(".", 1)[-1].strip('"')
+    p = tmp_path / f"{name}.{ext}"
+    p.write_bytes(r.content)
+    return str(p), r
+
+
+def src(samples, name):
+    return os.path.join(samples, name)
+
+
+def test_youtube_4k_hdr_default_is_highest_and_lossless(make_client, samples, tmp_path):
+    c = make_client()
+    a, e, v, j = run_download(c, "https://www.youtube.com/watch?v=vkdemo4khdr")
+    assert e["default_option_id"] == "337+251"           # 4K HDR VP9 + original-language Opus
+    assert v["state"] == "ready", v
+    out, r = fetch_file(c, j, tmp_path)
+    assert r.headers["content-type"] == "video/webm"     # VP9 + Opus kept as-is -> WebM, not forced into MP4
+    s = media.summarize(media.probe(out))
+    assert (s["video"]["width"], s["video"]["height"]) == (3840, 2160)
+    assert s["video"]["codec"] == "vp9" and s["video"]["pix_fmt"] == "yuv420p10le"
+    assert s["video"]["color_transfer"] == "smpte2084" and s["video"]["color_primaries"] == "bt2020" and s["video"]["hdr"]
+    assert s["audio"][0]["codec"] == "opus"
+    assert frame_md5(out, "v") == frame_md5(src(samples, "yt_2160p_hdr_vp9.webm"), "v")
+    assert frame_md5(out, "a") == frame_md5(src(samples, "yt_audio_opus.webm"), "a")   # original, not the dubbed track
+    assert v["report"]["lossless"] == {"video": "identical", "audio": "identical"}
+    assert v["report"]["ffmpeg_args"][v["report"]["ffmpeg_args"].index("-c") + 1] == "copy"
+
+
+def test_mp4_compat_option_is_real_streams_and_lossless(make_client, samples, tmp_path):
+    c = make_client()
+    a, e, v, j = run_download(c, "https://www.youtube.com/watch?v=vkdemo4khdr", option_id="299+140")
+    assert v["state"] == "ready"
+    out, r = fetch_file(c, j, tmp_path)
+    assert r.headers["content-type"] == "video/mp4"
+    s = media.summarize(media.probe(out))
+    assert (s["video"]["width"], s["video"]["height"], s["video"]["fps"]) == (1920, 1080, 60.0)
+    assert frame_md5(out, "v") == frame_md5(src(samples, "yt_1080p60_h264.mp4"), "v")
+    assert frame_md5(out, "a") == frame_md5(src(samples, "yt_audio_aac.m4a"), "a")
+    # faststart: moov atom before mdat so phones can start playback immediately
+    data = open(out, "rb").read(200000)
+    assert data.find(b"moov") < data.find(b"mdat")
+
+
+def test_portrait_reel_separate_streams(make_client, samples, tmp_path):
+    c = make_client()
+    a, e, v, j = run_download(c, "https://www.instagram.com/reel/VKDEMOREEL/")
+    assert v["state"] == "ready"
+    out, r = fetch_file(c, j, tmp_path)
+    s = media.summarize(media.probe(out))
+    assert (s["video"]["width"], s["video"]["height"]) == (1080, 1920)
+    assert s["audio"] and s["audio"][0]["codec"] == "aac"
+    assert v["report"]["lossless"] == {"video": "identical", "audio": "identical"}
+    # Arabic title survives in the RFC 5987 filename*
+    cd = r.headers["content-disposition"]
+    assert "filename*=UTF-8''" in cd
+    assert urllib.parse.unquote(cd.split("filename*=UTF-8''")[1]).startswith("تجربة")
+
+
+def test_single_progressive_file_delivered_byte_identical_with_rotation(make_client, samples, tmp_path):
+    c = make_client()
+    a, e, v, j = run_download(c, "https://x.com/vidkeep/status/1000000000000000001")
+    assert v["state"] == "ready"
+    out, _ = fetch_file(c, j, tmp_path)
+    assert sha256(out) == sha256(src(samples, "rotated_progressive.mp4"))
+    s = media.summarize(media.probe(out))
+    assert s["video"]["rotation"] in (90, 270) and (s["video"]["display_width"], s["video"]["display_height"]) == (1080, 1920)
+    assert v["report"]["processing"] == "original file delivered unchanged"
+
+
+def test_hls_mpegts_is_remuxed_to_real_mp4_without_reencoding(make_client, samples, tmp_path):
+    c = make_client()
+    a, e, v, j = run_download(c, "https://www.reddit.com/r/vidkeep/comments/vkdemo/hls_clip/")
+    assert v["state"] == "ready"
+    out, r = fetch_file(c, j, tmp_path)
+    s = media.summarize(media.probe(out))
+    assert "mp4" in s["format_name"]
+    assert frame_md5(out, "v") == frame_md5(src(samples, "hls_720p_ts.mp4"), "v")
+    assert frame_md5(out, "a") == frame_md5(src(samples, "hls_720p_ts.mp4"), "a")
+    assert v["report"]["lossless"]["video"] in ("identical", "framing_only")
+    assert v["report"]["lossless"]["audio"] in ("identical", "framing_only")
+
+
+def test_hevc_hlg_and_51_eac3_keep_hdr_and_get_apple_tag(make_client, samples, tmp_path):
+    c = make_client()
+    a, e, v, j = run_download(c, "https://vimeo.com/900000001")
+    assert v["state"] == "ready", v
+    out, r = fetch_file(c, j, tmp_path)
+    assert r.headers["content-type"] == "video/mp4"
+    s = media.summarize(media.probe(out))
+    assert s["video"]["codec"] == "hevc" and s["video"]["codec_tag"] == "hvc1"
+    assert s["video"]["color_transfer"] == "arib-std-b67" and s["video"]["pix_fmt"] == "yuv420p10le"
+    assert s["audio"][0]["codec"] == "eac3" and s["audio"][0]["channels"] == 6
+    assert v["report"]["lossless"] == {"video": "identical", "audio": "identical"}
+
+
+def test_av1_opus_goes_to_webm(make_client, samples, tmp_path):
+    c = make_client()
+    a, e, v, j = run_download(c, "https://www.dailymotion.com/video/xvkdemo1")
+    out, r = fetch_file(c, j, tmp_path)
+    assert r.headers["content-type"] == "video/webm"
+    assert frame_md5(out, "v") == frame_md5(src(samples, "av1_1080p.mp4"), "v")
+
+
+def test_silent_video_is_labelled(make_client, samples, tmp_path):
+    c = make_client()
+    a, e, v, j = run_download(c, "https://www.pinterest.com/pin/9000000000001/")
+    assert e["silent"] is True
+    assert v["state"] == "ready" and v["report"]["silent"] is True
+    out, _ = fetch_file(c, j, tmp_path)
+    assert sha256(out) == sha256(src(samples, "silent_720p.mp4"))
+
+
+def test_watermarked_rendition_is_never_chosen_when_clean_exists(make_client, samples, tmp_path):
+    c = make_client()
+    a, e, v, j = run_download(c, "https://www.tiktok.com/@vidkeep/video/7000000000000000001")
+    assert all(not o["watermarked"] for o in e["options"] + e["more_options"])
+    out, _ = fetch_file(c, j, tmp_path)
+    assert sha256(out) == sha256(src(samples, "tt_clean.mp4"))
+
+
+def test_carousel_lets_user_choose_entry(make_client, samples, tmp_path):
+    c = make_client()
+    r = c.post("/api/analyze", json={"url": "https://www.instagram.com/p/VKDEMOCAROUSEL/"})
+    a = r.json()
+    assert a["kind"] == "multi" and len(a["entries"]) == 2
+    _, e, v, j = run_download(c, "https://www.instagram.com/p/VKDEMOCAROUSEL/", entry=1)
+    out, _ = fetch_file(c, j, tmp_path)
+    assert sha256(out) == sha256(src(samples, "silent_720p.mp4"))
+
+
+def test_remux_guard_refuses_encoding_commands():
+    with pytest.raises(media.MediaError):
+        media.REMUX_GUARD(["ffmpeg", "-i", "a", "-c:v", "libx264", "-c", "copy", "o.mp4"])
+    with pytest.raises(media.MediaError):
+        media.REMUX_GUARD(["ffmpeg", "-i", "a", "-vf", "scale=3840:2160", "-c", "copy", "o.mp4"])
+    with pytest.raises(media.MediaError):
+        media.REMUX_GUARD(["ffmpeg", "-i", "a", "o.mp4"])
+    cmd = media.remux_command("v.webm", "a.webm", "o.webm", "webm", "vp9")
+    assert cmd[cmd.index("-c") + 1] == "copy"
+
+
+def test_no_encoder_invoked_during_job(make_client, samples, tmp_path, monkeypatch):
+    """Spy on every subprocess the pipeline starts: only stream-copy remuxes and probes are allowed."""
+    calls = []
+    real_run = subprocess.run
+
+    def spy(cmd, *a, **k):
+        calls.append(list(cmd))
+        return real_run(cmd, *a, **k)
+    monkeypatch.setattr(media.subprocess, "run", spy)
+    c = make_client()
+    run_download(c, "https://www.youtube.com/watch?v=vkdemo4khdr")
+    run_download(c, "https://vimeo.com/900000001")
+    ff_calls = [x for x in calls if os.path.basename(x[0]).startswith("ffmpeg")]
+    assert ff_calls
+    for cmd in ff_calls:
+        assert cmd[cmd.index("-c") + 1] == "copy", cmd
+        assert not {"-c:v", "-c:a", "-vf", "-af", "-filter_complex", "-crf", "-b:v", "-s"} & set(cmd), cmd
+
+
+def test_verification_blocks_wrong_output(tmp_path, samples):
+    vs = media.summarize(media.probe(src(samples, "yt_1080p60_h264.mp4")))
+    other = media.summarize(media.probe(src(samples, "reel_720x1280.mp4")))
+    issues = media.verify(other, {"width": 1920, "height": 1080, "has_audio": True}, vs, None, 3)
+    assert "resolution_changed" in issues and "resolution_differs_from_selected" in issues and "audio_missing" in issues
+
+
+def test_report_json_is_serialisable(make_client):
+    c = make_client()
+    _, _, v, _ = run_download(c, "https://www.instagram.com/reel/VKDEMOREEL/")
+    json.dumps(v)

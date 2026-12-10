@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0f766e">
+<meta name="robots" content="noindex">
+<title>VidKeep — save videos in original quality</title>
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/icon.svg">
+<link rel="stylesheet" href="/static/styles.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/" aria-label="VidKeep home">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="currentColor"/><path d="M13 10.5v11l8.5-5.5z" fill="#fff"/></svg>
+    <span>VidKeep</span>
+  </a>
+  <button id="lang" class="ghost" type="button" lang="ar">عربي</button>
+</header>
+
+<main id="main">
+  <p id="demo-banner" class="banner" hidden data-i18n="demo_banner"></p>
+
+  <section id="access" class="panel" hidden>
+    <h1 data-i18n="access_title"></h1>
+    <form id="access-form" class="stack">
+      <label for="code" data-i18n="access_label"></label>
+      <input id="code" type="password" autocomplete="current-password" required>
+      <button class="primary" type="submit" data-i18n="access_button"></button>
+      <p id="access-error" class="error-text" hidden data-i18n="access_wrong"></p>
+    </form>
+  </section>
+
+  <section id="app" hidden>
+    <div class="hero">
+      <h1 data-i18n="headline"></h1>
+      <p class="sub" data-i18n="subhead"></p>
+    </div>
+
+    <form id="link-form" class="panel stack" novalidate>
+      <label for="url" class="label" data-i18n="url_label"></label>
+      <div class="input-row">
+        <input id="url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" dir="ltr" data-i18n-placeholder="url_placeholder">
+        <button id="clear" class="icon" type="button" hidden data-i18n-aria="clear">✕</button>
+        <button id="paste" class="secondary" type="button" hidden data-i18n="paste"></button>
+      </div>
+      <p id="detected" class="detected" hidden></p>
+      <button id="analyze" class="primary" type="submit" data-i18n="analyze"></button>
+    </form>
+
+    <div id="notice" aria-live="polite"></div>
+
+    <section id="result" hidden>
+      <div id="entries" class="entries" hidden>
+        <h2 class="label" data-i18n="choose_video"></h2>
+        <div id="entry-list" class="entry-list" role="radiogroup"></div>
+      </div>
+
+      <article class="card video-card">
+        <div class="thumb"><img id="thumb" alt="" hidden><div id="thumb-fallback" class="thumb-fallback" aria-hidden="true">▶</div><span id="duration" class="duration" hidden></span></div>
+        <div class="meta">
+          <h2 id="title"></h2>
+          <p id="uploader" class="muted"></p>
+          <p class="chips"><span id="platform-chip" class="chip"></span><span id="status-chip" class="chip" hidden></span></p>
+        </div>
+      </article>
+
+      <fieldset class="panel qualities">
+        <legend class="label" data-i18n="quality"></legend>
+        <div id="quality-list" class="quality-list"></div>
+        <details id="more" class="more" hidden>
+          <summary data-i18n="more_formats"></summary>
+          <div id="more-list" class="quality-list"></div>
+        </details>
+      </fieldset>
+      <p id="audio-note" class="note" hidden></p>
+      <p id="compat-note" class="note" hidden></p>
+      <button id="download" class="primary big" type="button" data-i18n="download"></button>
+    </section>
+
+    <section id="job" class="panel" hidden aria-live="polite">
+      <p id="job-title" class="job-title"></p>
+      <p id="job-stage" class="stage"></p>
+      <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div id="bar-fill"></div></div>
+      <p id="job-stats" class="muted small"></p>
+      <button id="cancel" class="secondary" type="button" data-i18n="cancel"></button>
+    </section>
+
+    <section id="done" class="panel" hidden>
+      <div class="done-head"><span class="tick" aria-hidden="true">✓</span><h2 data-i18n="ready"></h2></div>
+      <p id="done-file" class="filename"></p>
+      <p id="done-meta" class="muted"></p>
+      <div class="actions">
+        <a id="save" class="primary big button" href="#" download data-i18n="save"></a>
+        <button id="share" class="secondary" type="button" hidden data-i18n="share"></button>
+      </div>
+      <p id="ios-tip" class="note" hidden data-i18n="ios_tip"></p>
+      <p id="silent-note" class="note" hidden data-i18n="silent_note"></p>
+      <p class="muted small" id="expiry-note"></p>
+      <details class="tech">
+        <summary data-i18n="tech"></summary>
+        <dl id="tech-list"></dl>
+      </details>
+      <button id="again" class="ghost" type="button" data-i18n="again"></button>
+    </section>
+  </section>
+
+  <details id="platforms" class="panel platforms">
+    <summary data-i18n="platforms"></summary>
+    <p class="muted small" id="platforms-meta"></p>
+    <ul id="platform-list" class="platform-list"></ul>
+    <p class="muted small" data-i18n="platform_legend"></p>
+  </details>
+</main>
+
+<footer class="foot">
+  <p id="privacy" class="muted small"></p>
+  <p class="muted small" data-i18n="legal"></p>
+</footer>
+
+<template id="option-tpl">
+  <label class="option">
+    <input type="radio" name="quality">
+    <span class="option-body">
+      <span class="option-top"><strong class="q"></strong><span class="badges"></span></span>
+      <span class="option-sub muted"></span>
+    </span>
+  </label>
+</template>
+</body>
+</html>

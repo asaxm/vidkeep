@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.env
+samples/
+/data/platform_status_report.md
+.pytest_cache/

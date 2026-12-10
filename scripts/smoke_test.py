@@ -1,0 +1,187 @@
+"""Real end-to-end platform verification. Run it ON THE DEPLOYED SERVER (it needs yt-dlp and
+internet access):
+
+    python -m scripts.smoke_test                # all platforms, up to 3 links each
+    python -m scripts.smoke_test youtube tiktok # selected platforms
+
+For every platform it analyses real public links, downloads the default (highest) quality
+through the production pipeline, and checks the delivered file with ffprobe (resolution,
+frame rate, codecs, audio, duration, HDR) plus packet-level stream comparison. Results are
+written to PLATFORM_STATUS_FILE (shown on the website) and a Markdown report next to it.
+
+Test links come from data/test_urls.json (your own representative links: portrait, 4K,
+60 fps, ...) and, as a fallback, from the test cases maintained inside yt-dlp's extractors.
+A platform is only marked "verified" when every tested link downloaded and verified.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import os
+import shutil
+import socket
+import sys
+import tempfile
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+os.environ.setdefault("VIDKEEP_NO_AUTOAPP", "1")
+
+from app import netguard  # noqa: E402
+from app.config import Settings, settings as default_settings  # noqa: E402
+from app.extractor import ExtractError  # noqa: E402
+from app.formats import build_options  # noqa: E402
+from app.jobs import JobManager  # noqa: E402
+from app.platforms import PLATFORMS, detect_platform  # noqa: E402
+
+PER_PLATFORM = int(os.environ.get("SMOKE_PER_PLATFORM", "3"))
+MAX_MB = int(os.environ.get("SMOKE_MAX_MB", "300"))
+
+
+def curated_urls() -> dict[str, list[str]]:
+    path = os.path.join(ROOT, "data", "test_urls.json")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        return {k: [u for u in v if isinstance(u, str) and u.startswith("http")] for k, v in data.items() if not k.startswith("_")}
+    except (OSError, ValueError):
+        return {}
+
+
+def ytdlp_test_urls() -> dict[str, list[str]]:
+    """Public test links that yt-dlp's maintainers keep inside each site extractor."""
+    out: dict[str, list[str]] = {}
+    try:
+        from yt_dlp.extractor import gen_extractor_classes
+    except ImportError:
+        return out
+    for ie in gen_extractor_classes():
+        try:
+            cases = list(ie.get_testcases(include_onlymatching=False))
+        except Exception:  # noqa: BLE001
+            continue
+        for tc in cases:
+            url = tc.get("url")
+            if not url or tc.get("skip") or tc.get("only_matching") or "playlist" in tc or tc.get("playlist_mincount"):
+                continue
+            key = detect_platform(url)["key"]
+            if key == "other":
+                continue
+            out.setdefault(key, [])
+            if url not in out[key]:
+                out[key].append(url)
+    return out
+
+
+def run(platform_keys: list[str] | None = None, settings: Settings | None = None, extractor=None,
+        urls: dict[str, list[str]] | None = None) -> dict:
+    s = settings or default_settings
+    netguard.install_guard()
+    if extractor is None:
+        from app.extractor import YtDlpExtractor
+        extractor = YtDlpExtractor(s)
+    work = tempfile.mkdtemp(prefix="smoke-", dir=s.data_dir if os.path.isdir(s.data_dir) else None)
+    ts = Settings(data_dir=work, max_workers=1, max_filesize_mb=MAX_MB, retention_min=1, active_jobs_per_ip=99, max_queue=99)
+    jobs = JobManager(ts, extractor)
+    curated, fallback = (urls, {}) if urls is not None else (curated_urls(), ytdlp_test_urls())
+    status_path = s.platform_status_file
+    try:
+        with open(status_path, encoding="utf-8") as fh:
+            previous = json.load(fh).get("platforms", {})
+    except (OSError, ValueError):
+        previous = {}
+    result_platforms = dict(previous)
+    started = time.time()
+    for key, name, _ in PLATFORMS:
+        if platform_keys and key not in platform_keys:
+            continue
+        urls = (curated.get(key, []) + [u for u in fallback.get(key, []) if u not in curated.get(key, [])])[:PER_PLATFORM]
+        tests = []
+        for url in urls:
+            tests.append(test_one(url, extractor, jobs))
+            print(json.dumps(tests[-1], ensure_ascii=False))
+        ok = sum(1 for t in tests if t["ok"])
+        if not tests:
+            status, note = "untested", "no public test link available"
+        elif ok == len(tests):
+            status, note = "verified", ""
+        elif ok:
+            status, note = "partial", "; ".join(sorted({t.get("error") or "" for t in tests if not t["ok"]}))
+        elif all(t.get("error") == "unsupported" for t in tests):
+            status, note = "unsupported", ""
+        else:
+            status, note = "unavailable", "; ".join(sorted({t.get("error") or "" for t in tests}))
+        result_platforms[key] = {"name": name, "status": status, "note": note, "tests": tests,
+                                 "checked_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}
+    jobs.shutdown()
+    shutil.rmtree(work, ignore_errors=True)
+    data = {
+        "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+        "environment": f"{socket.gethostname()} · yt-dlp {extractor.version()}",
+        "duration_s": round(time.time() - started),
+        "platforms": result_platforms,
+    }
+    os.makedirs(os.path.dirname(status_path) or ".", exist_ok=True)
+    tmp = status_path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, ensure_ascii=False, indent=1)
+    os.replace(tmp, status_path)
+    with open(os.path.splitext(status_path)[0] + "_report.md", "w", encoding="utf-8") as fh:
+        fh.write(markdown(data))
+    return data
+
+
+def test_one(url: str, extractor, jobs: JobManager) -> dict:
+    rec: dict = {"url_host": url.split("/")[2], "ok": False}
+    try:
+        info = extractor.extract(url)
+        if info.get("_type") in ("playlist", "multi_video"):
+            entries = [e for e in info.get("entries") or [] if e and e.get("_type") != "url"]
+            if not entries:
+                raise ExtractError("playlist_not_supported")
+            entry, idx, eid = entries[0], 0, str(entries[0].get("id"))
+        else:
+            entry, idx, eid = info, None, None
+        opts = build_options(entry)
+        if not opts["options"]:
+            raise ExtractError("no_formats")
+        best = opts["options"][0]
+        rec.update(option=best["id"], expected=f"{best['width']}x{best['height']}@{best['fps']}", separate_streams=best["separate_streams"])
+        job = jobs.submit(url=url, option_id=best["id"], entry_index=idx, entry_id=eid, option=best,
+                          title=entry.get("title") or "test", platform=detect_platform(url), client="smoke")
+        deadline = time.time() + 900
+        while job.state not in ("ready", "error", "cancelled") and time.time() < deadline:
+            time.sleep(1)
+        if job.state != "ready":
+            raise ExtractError(job.error_code or "timeout")
+        out = job.report["output"]
+        v = out["video"] or {}
+        rec.update(ok=True, width=v.get("display_width"), height=v.get("display_height"), fps=v.get("fps"),
+                   vcodec=v.get("codec"), hdr=v.get("hdr"), acodec=(out["audio"][0]["codec"] if out["audio"] else None),
+                   silent=job.report["silent"], container=job.container, size=job.size, duration=out.get("duration"),
+                   lossless=job.report["lossless"], orientation="portrait" if (v.get("display_height") or 0) > (v.get("display_width") or 0) else "landscape")
+    except ExtractError as e:
+        rec["error"] = e.code
+    except Exception as e:  # noqa: BLE001
+        rec["error"] = f"internal:{type(e).__name__}"
+    return rec
+
+
+def markdown(data: dict) -> str:
+    lines = [f"# Platform verification — {data['generated_at']}", "", f"Environment: {data['environment']}", "",
+             "| Platform | Status | Passed | Example result | Notes |", "|---|---|---|---|---|"]
+    for key, name, _ in PLATFORMS:
+        p = data["platforms"].get(key)
+        if not p:
+            continue
+        tests = p.get("tests", [])
+        good = next((t for t in tests if t.get("ok")), None)
+        ex = (f"{good['width']}×{good['height']} {good.get('fps') or ''}fps {good['vcodec']}+{good.get('acodec') or 'no audio'} "
+              f"{good['container']} ({good['orientation']}, video {good['lossless']['video']})") if good else ""
+        lines.append(f"| {name} | {p['status']} | {sum(1 for t in tests if t.get('ok'))}/{len(tests)} | {ex} | {p.get('note', '')} |")
+    return "\n".join(lines) + "\n"
+
+
+if __name__ == "__main__":
+    print(markdown(run(sys.argv[1:] or None)))

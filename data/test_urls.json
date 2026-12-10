@@ -1,0 +1,17 @@
+{
+  "_comment": "Representative PUBLIC links used by scripts/smoke_test.py, tried before yt-dlp's built-in test links. Add your own per platform: a portrait reel, a landscape video, a 4K/60fps/HDR video, a post with several videos. Only use content you are allowed to download.",
+  "youtube": [
+    "https://www.youtube.com/watch?v=jNQXAC9IVRw"
+  ],
+  "instagram": [],
+  "tiktok": [],
+  "facebook": [],
+  "x": [],
+  "reddit": [],
+  "pinterest": [],
+  "threads": [],
+  "snapchat": [],
+  "vimeo": [],
+  "dailymotion": [],
+  "twitch": []
+}

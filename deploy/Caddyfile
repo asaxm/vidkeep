@@ -1,0 +1,16 @@
+{$DOMAIN} {
+	encode zstd gzip
+	# Large downloads: stream straight through, no buffering, long timeouts.
+	reverse_proxy app:8000 {
+		flush_interval -1
+		transport http {
+			read_timeout 30m
+			write_timeout 30m
+		}
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	# No access log on purpose: request URLs carry private job tokens.
+}

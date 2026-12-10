@@ -1,0 +1,39 @@
+# VPS deployment (recommended): VidKeep + Caddy (automatic HTTPS).
+#   cp .env.example .env   # set DOMAIN, ACCESS_CODE, SESSION_SECRET
+#   docker compose up -d --build
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TRUST_PROXY: "1"
+      DATA_DIR: /data
+      PLATFORM_STATUS_FILE: /data/platform_status.json
+    volumes:
+      - vidkeep-data:/data
+      - ./secrets:/secrets:ro          # optional cookies.txt (see README); never committed
+    expose: ["8000"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 2g
+    pids_limit: 256
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [app]
+
+volumes:
+  vidkeep-data:
+  caddy-data:
+  caddy-config:

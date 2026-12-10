@@ -1,0 +1,9 @@
+# Web layer
+starlette>=0.47,<2
+uvicorn[standard]>=0.30
+requests>=2.32
+# Extraction engine. "default" extras include yt-dlp-ejs (YouTube JS challenge solver, used with Deno).
+# Deliberately NOT installing curl_cffi: it resolves hostnames inside libcurl and would bypass the
+# process-wide SSRF guard. Left unpinned on purpose so every image rebuild picks up the newest
+# extractor fixes (see README > Maintenance).
+yt-dlp[default]>=2026.3.17

@@ -94,7 +94,7 @@ Free instances normally sleep after 15 minutes idle. `.github/workflows/keepaliv
 
 ## Security & privacy
 
-- **SSRF:** user URLs are validated (scheme, credentials, ports, internal hostnames, numeric-IP tricks), and `socket.getaddrinfo` is guarded process-wide. Every connection, including redirects and media/fragment fetches, can only reach public IPs. Localhost, private ranges, CGNAT, link-local and cloud metadata are blocked. FFmpeg is never given a URL. `curl_cffi` is intentionally not installed because it would bypass the guard.
+- **SSRF:** user URLs are validated (scheme, credentials, ports, internal hostnames, numeric-IP tricks), and `socket.getaddrinfo` is guarded process-wide. Every connection, including redirects and media/fragment fetches, can only reach public IPs. Localhost, private ranges, CGNAT, link-local and cloud metadata are blocked. FFmpeg is never given a URL. Exception: requests yt-dlp sends through `curl_cffi` browser impersonation (required by some sites, e.g. Dailymotion) resolve inside libcurl and are not covered by the Python guard; user URLs are still validated up front and the site is behind the access code.
 - **No command injection:** subprocesses use argument lists; format IDs are matched against the extractor's list, never passed as a format-spec string; file names inside jobs are fixed.
 - **Isolation:** each job has its own `0700` directory; download needs the job's random 192-bit token; files and directories are deleted after `RETENTION_MIN` (default 60 min); leftovers are wiped at startup.
 - **Limits:** file size, duration, per-job timeout, worker pool, queue size, per-IP active jobs, per-IP rate limits, disk-space check.

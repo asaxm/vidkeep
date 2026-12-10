@@ -35,7 +35,7 @@ RUN useradd --system --uid 10001 --create-home vidkeep \
 USER vidkeep
 
 # Build-time self check: every required tool is present and importable.
-RUN python -c "import yt_dlp, yt_dlp_ejs, starlette, uvicorn; print('yt-dlp', yt_dlp.version.__version__)" \
+RUN python -c "import yt_dlp, yt_dlp_ejs, curl_cffi, starlette, uvicorn; print('yt-dlp', yt_dlp.version.__version__)" \
  && ffmpeg -version | head -1 && ffprobe -version | head -1 && deno --version | head -1
 
 EXPOSE 8000

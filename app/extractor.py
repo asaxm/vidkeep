@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 import threading
+import time
 from typing import Callable, Protocol
 
 import requests
@@ -180,7 +181,25 @@ class YtDlpExtractor:
         code, temporary = classify(text)
         raise ExtractError(code, temporary, text) from exc
 
+    # Platforms answering inconsistently from cloud IPs (seen live: Dailymotion alternating between
+    # "no formats", a reduced list and the full list) get a few quick, bounded retries.
+    FLAKY = {"no_formats", "network", "rate_limited", "access_denied"}
+    ATTEMPTS = 3
+
     def extract(self, url: str) -> dict:
+        last: ExtractError | None = None
+        for attempt in range(self.ATTEMPTS):
+            try:
+                return self._extract_once(url)
+            except ExtractError as e:
+                last = e
+                if e.code not in self.FLAKY:
+                    raise
+                time.sleep(1.0 + attempt)
+        assert last is not None
+        raise last
+
+    def _extract_once(self, url: str) -> dict:
         import tempfile
 
         import yt_dlp
@@ -227,12 +246,26 @@ class YtDlpExtractor:
         params["format"] = select_exact
         try:
             with yt_dlp.YoutubeDL(params) as ydl:
-                info = ydl.extract_info(url, download=False)  # fresh, unexpired media URLs
-                entry = pick_entry(info, entry_index, entry_id)
-                if entry.get("_type") == "url":
-                    raise ExtractError("playlist_not_supported")
-                v, a = find_formats(entry, option_id)
-                if v is None:
+                v = a = entry = None
+                # Fresh, unexpired media URLs. If the chosen stream is missing from this answer,
+                # ask again (bounded) before concluding the quality is really gone.
+                for attempt in range(self.ATTEMPTS):
+                    try:
+                        info = ydl.extract_info(url, download=False)
+                    except Exception as exc:  # noqa: BLE001
+                        code, _ = classify(" ".join([str(exc)] + logger.errors[-3:]))
+                        if code in self.FLAKY and attempt < self.ATTEMPTS - 1:
+                            time.sleep(1.0 + attempt)
+                            continue
+                        raise
+                    entry = pick_entry(info, entry_index, entry_id)
+                    if entry.get("_type") == "url":
+                        raise ExtractError("playlist_not_supported")
+                    v, a = find_formats(entry, option_id)
+                    if v is not None or attempt == self.ATTEMPTS - 1:
+                        break
+                    time.sleep(1.0 + attempt)
+                if v is None or entry is None:
                     from .formats import build_options
                     raise ExtractError("quality_unavailable", alternatives=build_options(ydl.sanitize_info(entry))["options"])
                 check_limits(entry, [f for f in (v, a) if f], limits)

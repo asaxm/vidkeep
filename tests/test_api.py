@@ -205,3 +205,28 @@ def test_ytdlp_selector_handles_metadata_pass():
     from app import extractor
     src = inspect.getsource(extractor.YtDlpExtractor.download)
     assert 'if wanted["id"] is None' in src and 'ctx["formats"][-1:]' in src
+
+
+def test_flaky_extraction_is_retried_then_succeeds(monkeypatch):
+    from app import extractor as ex
+    monkeypatch.setattr(ex.time, "sleep", lambda s: None)
+    obj = object.__new__(ex.YtDlpExtractor)
+    calls = {"n": 0}
+
+    def once(url):
+        calls["n"] += 1
+        if calls["n"] < 3:
+            raise ex.ExtractError("no_formats")
+        return {"id": "x"}
+    obj._extract_once = once
+    assert obj.extract("https://example.com/v") == {"id": "x"} and calls["n"] == 3
+    calls["n"] = -10
+    try:
+        obj.extract("https://example.com/v")
+    except ex.ExtractError as e:
+        assert e.code == "no_formats" and calls["n"] == -7   # bounded: 3 attempts, then give up
+    obj._extract_once = lambda url: (_ for _ in ()).throw(ex.ExtractError("private"))
+    try:
+        obj.extract("https://example.com/v")
+    except ex.ExtractError as e:
+        assert e.code == "private"                             # permanent errors are not retried

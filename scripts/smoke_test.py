@@ -76,7 +76,7 @@ def ytdlp_test_urls() -> dict[str, list[str]]:
 
 
 def run(platform_keys: list[str] | None = None, settings: Settings | None = None, extractor=None,
-        urls: dict[str, list[str]] | None = None) -> dict:
+        urls: dict[str, list[str]] | None = None, busy=None) -> dict:
     s = settings or default_settings
     netguard.install_guard()
     if extractor is None:
@@ -105,6 +105,10 @@ def run(platform_keys: list[str] | None = None, settings: Settings | None = None
         for url in candidates:
             if len(tests) >= PER_PLATFORM:
                 break
+            waited = 0
+            while busy and busy() and waited < 1800:   # never compete with a visitor's download
+                time.sleep(10)
+                waited += 10
             rec = check_one(url, extractor, jobs)
             print(json.dumps(rec, ensure_ascii=False))
             # A test link that is a profile/playlist, or bigger than the test size cap, says nothing

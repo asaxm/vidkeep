@@ -153,6 +153,10 @@ class JobManager:
                     self.jobs.pop(j.id, None)
 
     # ------------------------------------------------------------------ API
+    def busy(self) -> bool:
+        with self.lock:
+            return any(j.state in ACTIVE_STATES for j in self.jobs.values())
+
     def counts(self) -> dict:
         with self.lock:
             states = [j.state for j in self.jobs.values()]
@@ -293,7 +297,7 @@ class JobManager:
     def _assemble(self, job: Job, result: dict) -> None:
         if job.cancel_event.is_set():
             raise ExtractError("cancelled")
-        self._set(job, state="merging", progress=0.92)
+        self._set(job, state="merging", progress=0.45 if job.option.get("converted") else 0.92)
         vpath, apath = result["video"], result.get("audio")
         timeout = max(120, self.s.job_timeout_s // 2)
         vsum = media.summarize(media.probe(vpath))

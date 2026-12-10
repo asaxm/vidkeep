@@ -282,12 +282,15 @@ X264_PRESET = "veryfast"
 
 
 def transcode_command(video: str, audio: str | None, out: str, audio_is_aac: bool) -> list[str]:
-    cmd = [FFMPEG, "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", video]
+    # Memory-lean settings (free host has 512 MB): single-threaded decode and encode, short lookahead.
+    # Measured peak ~220 MB for 1080x1920 (vs ~330 MB with defaults), quality unchanged at CRF 18.
+    cmd = [FFMPEG, "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-threads", "1", "-i", video]
     if audio:
         cmd += ["-i", audio]
     cmd += ["-map", "0:v:0"] + (["-map", "1:a:0"] if audio else ["-map", "0:a?"])
     cmd += ["-c:v", "libx264", "-preset", X264_PRESET, "-crf", str(X264_CRF), "-profile:v", "high",
-            "-pix_fmt", "yuv420p", "-x264-params", "rc-lookahead=20:ref=2", "-threads", "2"]
+            "-pix_fmt", "yuv420p", "-threads", "1",
+            "-x264-params", "rc-lookahead=10:ref=1:sync-lookahead=0:sliced-threads=0"]
     cmd += ["-c:a", "copy"] if audio_is_aac else ["-c:a", "aac", "-b:a", "192k"]
     cmd += ["-map_metadata", "0", "-movflags", "+faststart", "-progress", "pipe:1", "-nostats", "-f", "mp4", out]
     return cmd

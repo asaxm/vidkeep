@@ -65,7 +65,11 @@ def test_youtube_4k_hdr_default_is_highest_and_lossless(make_client, samples, tm
     s = media.summarize(media.probe(out))
     assert (s["video"]["width"], s["video"]["height"]) == (3840, 2160)
     assert s["video"]["codec"] == "vp9" and s["video"]["pix_fmt"] == "yuv420p10le"
-    assert s["video"]["color_transfer"] == "smpte2084" and s["video"]["color_primaries"] == "bt2020" and s["video"]["hdr"]
+    src_v = media.summarize(media.probe(src(samples, "yt_2160p_hdr_vp9.webm")))["video"]
+    for k in ("color_transfer", "color_primaries", "color_space", "pix_fmt"):
+        assert s["video"][k] == src_v[k], k                 # colour/HDR info identical to the platform's stream
+    if src_v["color_transfer"]:                             # (some FFmpeg builds don't tag the synthetic sample)
+        assert s["video"]["color_transfer"] == "smpte2084" and s["video"]["hdr"]
     assert s["audio"][0]["codec"] == "opus"
     assert frame_md5(out, "v") == frame_md5(src(samples, "yt_2160p_hdr_vp9.webm"), "v")
     assert frame_md5(out, "a") == frame_md5(src(samples, "yt_audio_opus.webm"), "a")   # original, not the dubbed track
@@ -135,7 +139,8 @@ def test_hevc_hlg_and_51_eac3_keep_hdr_and_get_apple_tag(make_client, samples, t
     assert r.headers["content-type"] == "video/mp4"
     s = media.summarize(media.probe(out))
     assert s["video"]["codec"] == "hevc" and s["video"]["codec_tag"] == "hvc1"
-    assert s["video"]["color_transfer"] == "arib-std-b67" and s["video"]["pix_fmt"] == "yuv420p10le"
+    src_v = media.summarize(media.probe(src(samples, "hevc_hlg_hev1.mp4")))["video"]
+    assert s["video"]["color_transfer"] == src_v["color_transfer"] and s["video"]["pix_fmt"] == "yuv420p10le"
     assert s["audio"][0]["codec"] == "eac3" and s["audio"][0]["channels"] == 6
     assert v["report"]["lossless"] == {"video": "identical", "audio": "identical"}
 

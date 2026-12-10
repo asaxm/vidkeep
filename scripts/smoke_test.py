@@ -99,7 +99,7 @@ def run(platform_keys: list[str] | None = None, settings: Settings | None = None
         urls = (curated.get(key, []) + [u for u in fallback.get(key, []) if u not in curated.get(key, [])])[:PER_PLATFORM]
         tests = []
         for url in urls:
-            tests.append(test_one(url, extractor, jobs))
+            tests.append(check_one(url, extractor, jobs))
             print(json.dumps(tests[-1], ensure_ascii=False))
         ok = sum(1 for t in tests if t["ok"])
         if not tests:
@@ -138,7 +138,7 @@ def _write(status_path: str, platforms: dict, extractor, started: float, final: 
     return data
 
 
-def test_one(url: str, extractor, jobs: JobManager) -> dict:
+def check_one(url: str, extractor, jobs: JobManager) -> dict:
     rec: dict = {"url_host": url.split("/")[2], "ok": False}
     try:
         info = extractor.extract(url)

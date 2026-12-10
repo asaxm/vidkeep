@@ -81,3 +81,14 @@ def test_instagram_style_audio_with_unknown_vcodec_is_paired():
     assert r["default_option_id"] == "dash-1v+dash-1ad"
     assert r["options"][0]["has_audio"] is True and not r["silent"]
     assert all(o["width"] for o in r["options"])          # audio streams never listed as "video"
+
+
+def test_rendition_with_sound_beats_silent_one_with_more_metadata():
+    """Seen live on Instagram: video-only DASH (fps listed) vs same-size file with sound (fps unlisted)."""
+    info = {"formats": [
+        f("dash-v", width=720, height=1280, fps=30, vcodec="avc1", acodec="none", tbr=1500),
+        f("8", width=720, height=1280, vcodec=None, acodec=None),
+    ]}
+    r = build_options(info)
+    assert r["default_option_id"] == "8" and r["options"][0]["has_audio"] is None
+    assert not r["silent"]

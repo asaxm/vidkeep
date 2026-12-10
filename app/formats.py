@@ -271,8 +271,12 @@ def make_option(v: dict, a: dict | None, *, compat: bool = False) -> dict:
 
 
 def _option_sort_key(o: dict, v: dict, a: dict | None) -> tuple:
+    # "Video with its audio" comes first: a rendition that may carry sound always outranks a
+    # silent one (seen live on Instagram: a video-only DASH stream with fps=30 outranked the
+    # same-resolution file with sound whose fps was unlisted). Then resolution, fps, HDR, codec.
     audio_rank = {True: 2, None: 1, False: 0}[o["has_audio"]]
-    return video_key(v)[:5] + (audio_rank,) + video_key(v)[5:] + (audio_key(a) if a else ())
+    vk = video_key(v)
+    return vk[:2] + (audio_rank > 0,) + vk[2:5] + (audio_rank,) + vk[5:] + (audio_key(a) if a else ())
 
 
 def build_options(info: dict) -> dict:

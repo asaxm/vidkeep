@@ -328,9 +328,9 @@ class JobManager:
             if "different" in lossless.values():
                 issues.append("stream_data_changed")
         if not osum.get("audio"):
-            from .formats import is_audio_only, usable
+            from .formats import has_audio, is_audio_only, usable
             fmts = (result.get("entry") or {}).get("formats") or []
-            if any(usable(f) and is_audio_only(f) for f in fmts):
+            if any(usable(f) and (is_audio_only(f) or has_audio(f) is True) for f in fmts):
                 issues.append("audio_available_but_not_included")
         if issues:
             raise ExtractError("verification_failed", False, ",".join(issues))

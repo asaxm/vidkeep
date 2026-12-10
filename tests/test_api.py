@@ -196,3 +196,12 @@ def test_smoke_runner_writes_honest_status(samples, tmp_path):
     assert good["orientation"] == "portrait" and good["separate_streams"] and good["lossless"]["video"] == "identical"
     assert json.load(open(s.platform_status_file))["platforms"]["instagram"]["status"] == "verified"
     assert os.path.exists(str(tmp_path / "sm" / "status_report.md"))
+
+
+def test_ytdlp_selector_handles_metadata_pass():
+    """yt-dlp runs the format selector during extract_info(download=False) too; it must not return nothing."""
+    import inspect
+
+    from app import extractor
+    src = inspect.getsource(extractor.YtDlpExtractor.download)
+    assert 'if wanted["id"] is None' in src and 'ctx["formats"][-1:]' in src

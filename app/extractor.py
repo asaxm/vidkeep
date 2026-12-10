@@ -216,6 +216,11 @@ class YtDlpExtractor:
         wanted: dict[str, str | None] = {"id": None}
 
         def select_exact(ctx):
+            # extract_info(download=False) also runs the selector; before a stream is chosen,
+            # return yt-dlp's own top-ranked format (formats are sorted worst -> best) so the
+            # metadata pass succeeds. Nothing is downloaded during that pass.
+            if wanted["id"] is None:
+                return list(ctx["formats"][-1:])
             return [f for f in ctx["formats"] if str(f.get("format_id")) == wanted["id"]][:1]
 
         params = self._params(workdir, logger, [hook])

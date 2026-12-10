@@ -81,7 +81,8 @@ class Job:
         if queue_position is not None:
             d["queue_position"] = queue_position
         if self.state == "error":
-            d["error"] = {"code": self.error_code, "temporary": self.error_temporary, "alternatives": self.alternatives}
+            d["error"] = {"code": self.error_code, "temporary": self.error_temporary, "alternatives": self.alternatives,
+                          "detail": self.error_detail[:300]}  # extractor message, URLs already removed
         if self.state == "ready":
             d["file"] = {"filename": self.filename, "size": self.size, "container": self.container, "content_type": self.content_type}
             d["report"] = self.report

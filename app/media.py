@@ -163,13 +163,18 @@ def format_matches_container(summary: dict, container: str) -> bool:
 
 
 # ---------------------------------------------------------------- remux
-def remux_command(video: str, audio: str | None, out: str, container: str, vfam: str | None, codec_tag: str | None = None) -> list[str]:
+def remux_command(video: str, audio: str | None, out: str, container: str, vfam: str | None, codec_tag: str | None = None,
+                  trim_to_video: bool = False) -> list[str]:
     cmd = [FFMPEG, "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", video]
     if audio:
         cmd += ["-i", audio]
     cmd += ["-map", "0:v:0"]
     cmd += ["-map", "1:a:0"] if audio else ["-map", "0:a?"]
     cmd += ["-c", "copy", "-map_metadata", "0"]
+    if trim_to_video:
+        # sound taken from another full file (e.g. TikTok's own download, which ends with an outro):
+        # stop at the end of the picture, packet for packet, nothing re-encoded
+        cmd += ["-shortest"]
     if container == "mp4":
         cmd += ["-movflags", "+faststart"]
         if vfam == "hevc" and codec_tag == "hev1":
@@ -187,8 +192,9 @@ def REMUX_GUARD(cmd: list[str]) -> None:  # noqa: N802 - intentionally loud name
         raise MediaError("refusing_non_copy_command")
 
 
-def remux(video: str, audio: str | None, out: str, container: str, vfam: str | None, codec_tag: str | None, timeout: int) -> list[str]:
-    cmd = remux_command(video, audio, out, container, vfam, codec_tag)
+def remux(video: str, audio: str | None, out: str, container: str, vfam: str | None, codec_tag: str | None, timeout: int,
+          trim_to_video: bool = False) -> list[str]:
+    cmd = remux_command(video, audio, out, container, vfam, codec_tag, trim_to_video)
     r = _run(cmd, timeout)
     if r.returncode != 0 or not os.path.exists(out) or os.path.getsize(out) == 0:
         raise MediaError("remux_failed")
@@ -215,6 +221,30 @@ def stream_hash(path: str, kind: str, bsf: str | None = None, timeout: int = 600
 def _is_ts_like(summary: dict) -> bool:
     name = summary.get("format_name") or ""
     return name.startswith(("mpegts", "aac", "h264", "hevc"))
+
+
+def packet_hashes(path: str, kind: str, timeout: int = 600) -> list[str] | None:
+    """(size, md5) of every packet of the first ``kind`` stream, in order, read with stream copy."""
+    r = _run([FFMPEG, "-nostdin", "-hide_banner", "-loglevel", "error", "-i", path, "-map", f"0:{kind}:0", "-c", "copy",
+              "-f", "framemd5", "-"], timeout)
+    if r.returncode != 0:
+        return None
+    rows = []
+    for line in r.stdout.decode(errors="replace").splitlines():
+        if line.startswith("#") or not line.strip():
+            continue
+        parts = [p.strip() for p in line.split(",")]
+        if len(parts) >= 6:
+            rows.append(parts[4] + ":" + parts[5])
+    return rows
+
+
+def compare_prefix(src: str, out: str, kind: str) -> str:
+    """'identical_prefix' when the output stream is exactly the first packets of the source stream."""
+    a, b = packet_hashes(src, kind), packet_hashes(out, kind)
+    if a and b and len(b) <= len(a) and a[:len(b)] == b:
+        return "identical" if len(a) == len(b) else "identical_prefix"
+    return "different"
 
 
 def compare_streams(src: str, src_summary: dict, out: str, kind: str) -> str:

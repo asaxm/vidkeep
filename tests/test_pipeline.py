@@ -312,21 +312,26 @@ def test_instagram_takes_the_clearer_sound_from_its_progressive_file(make_client
     s = media.summarize(media.probe(out))
     assert s["video"]["codec"] == "vp9" and (s["video"]["width"], s["video"]["height"]) == (1920, 1080)
     assert s["audio"][0]["bit_rate"] > 100_000
-    assert frame_md5(out, "a") == frame_md5(src(samples, "ig_720_prog_128k.mp4"), "a")       # sound copied unchanged
-    assert v["report"]["lossless"]["audio"] == "identical"
+    # sound copied packet for packet (ending with the picture)
+    assert media.compare_prefix(src(samples, "ig_720_prog_128k.mp4"), out, "a") in ("identical", "identical_prefix")
+    assert v["report"]["lossless"]["audio"] in ("identical", "identical_prefix")
 
 
-def test_tiktok_prefers_the_variant_with_clearer_sound(make_client, samples, tmp_path):
-    """Seen live: TikTok's HEVC variant carried 32 kb/s HE-AACv2, its H.264 variant 64-128 kb/s AAC.
-    Same picture size -> the variant with the better (measured) sound wins."""
+def test_tiktok_takes_the_clearer_sound_from_its_own_download(make_client, samples, tmp_path):
+    """Seen live: TikTok's play variants carried 32 kb/s HE-AACv2 while its own (watermarked) download file
+    carried 128 kb/s AAC-LC. The clean picture gets that sound, copied packet for packet, ended with the
+    picture (the download's outro is not included), and the watermarked picture is never used."""
     c = make_client()
     url = "https://www.tiktok.com/@vidkeep/video/7000000000000000777"
     e = c.post("/api/analyze", json={"url": url}).json()["entries"][0]
-    assert e["default_option_id"] == "h264_540p_989516-0", [o["id"] for o in e["options"]]
+    assert e["default_option_id"] == "h264_540p_989516-0+download", [o["id"] for o in e["options"]]
     _, _, v, j = run_download(c, url, option_id=e["default_option_id"])
+    assert v["state"] == "ready", v
     out, _ = fetch_file(c, j, tmp_path)
-    assert media.summarize(media.probe(out))["audio"][0]["bit_rate"] > 100_000
-
+    s = media.summarize(media.probe(out))
+    assert s["audio"][0]["bit_rate"] > 100_000 and abs(s["duration"] - 3) < 0.15, s["duration"]
+    assert frame_md5(out, "v") == frame_md5(src(samples, "tt_h264_32k.mp4"), "v")          # clean picture, untouched
+    assert v["report"]["lossless"]["video"] == "identical" and v["report"]["lossless"]["audio"] == "identical_prefix"
 
 def test_effective_bitrate_compares_codecs_fairly():
     from app.formats import build_options

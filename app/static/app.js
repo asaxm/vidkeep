@@ -43,7 +43,7 @@
       t_resolution: "Resolution", t_fps: "Frame rate", t_video: "Video codec", t_audio: "Audio", t_container: "Container", t_size: "File size",
       t_hdr: "Colour / HDR", t_processing: "Processing", t_lossless: "Stream check", t_duration: "Duration", t_source: "Source format",
       lossless_identical: "bit-identical to the platform's stream ✓", lossless_original: "original file, unmodified ✓",
-      lossless_framing: "same coded data, container framing rewritten (no re-encoding)", lossless_converted: "converted to H.264 for iPhone (same resolution and frame rate)", none: "none (silent)",
+      lossless_framing: "same coded data, container framing rewritten (no re-encoding)", lossless_prefix: "bit-identical to the platform's best sound track, ended with the picture ✓", lossless_converted: "converted to H.264 for iPhone (same resolution and frame rate)", none: "none (silent)",
       proc_copy: "Stream copy (remux) — no re-encoding", lv_video: "Video", lv_audio: "Audio", proc_orig: "Original file delivered unchanged",
       errors: {
         invalid_url: "That doesn't look like a valid link. Paste the full address of a video or post.",
@@ -124,7 +124,7 @@
       t_resolution: "الدقة", t_fps: "معدل الإطارات", t_video: "ترميز الفيديو", t_audio: "الصوت", t_container: "الحاوية", t_size: "حجم الملف",
       t_hdr: "الألوان / HDR", t_processing: "المعالجة", t_lossless: "فحص المسارات", t_duration: "المدة", t_source: "صيغة المصدر",
       lossless_identical: "مطابق بت ببت لمسار المنصة ✓", lossless_original: "الملف الأصلي دون أي تعديل ✓",
-      lossless_framing: "نفس البيانات المرمّزة، أُعيد تغليف الحاوية فقط (بدون إعادة ترميز)", lossless_converted: "محوّل إلى H.264 للآيفون (نفس الدقة ومعدل الإطارات)", none: "لا يوجد (صامت)",
+      lossless_framing: "نفس البيانات المرمّزة، أُعيد تغليف الحاوية فقط (بدون إعادة ترميز)", lossless_prefix: "مطابق بت ببت لأفضل مسار صوت لدى المنصة، وينتهي مع نهاية الصورة ✓", lossless_converted: "محوّل إلى H.264 للآيفون (نفس الدقة ومعدل الإطارات)", none: "لا يوجد (صامت)",
       proc_copy: "نسخ المسارات (إعادة تغليف) — بدون إعادة ترميز", lv_video: "الفيديو", lv_audio: "الصوت", proc_orig: "الملف الأصلي كما هو",
       errors: {
         invalid_url: "هذا لا يبدو رابطًا صالحًا. الصق العنوان الكامل للفيديو أو المنشور.",
@@ -532,7 +532,7 @@
     row("t_size", fmtBytes(f.size));
     row("t_processing", localUrl ? r.processing : r.processing.startsWith("original") ? t("proc_orig") : r.processing.startsWith("converted") ? r.processing : t("proc_copy"));
     const ll = r.lossless || {};
-    const lv = (x) => x === "identical" ? t("lossless_identical") : x === "original_file" ? t("lossless_original") : x === "framing_only" ? t("lossless_framing") : x === "identical_copy" ? t("lossless_identical") : x === "converted" ? t("lossless_converted") : "—";
+    const lv = (x) => x === "identical" ? t("lossless_identical") : x === "original_file" ? t("lossless_original") : x === "framing_only" ? t("lossless_framing") : x === "identical_copy" ? t("lossless_identical") : x === "identical_prefix" ? t("lossless_prefix") : x === "converted" ? t("lossless_converted") : "—";
     row("t_lossless", `${t("lv_video")}: ${lv(ll.video)}${ll.audio ? ` · ${t("lv_audio")}: ${lv(ll.audio)}` : ""}`, ll.video === "identical" || ll.video === "original_file");
     const sf = r.source_format_ids || {};
     row("t_source", [sf.video, sf.audio].filter(Boolean).join(" + "));

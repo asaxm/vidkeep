@@ -171,13 +171,16 @@ def main(out: str) -> None:
         ]}}
     ff(*vsrc(576, 1024, 30), *asrc(), "-c:v", "libx265", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-tag:v", "hvc1",
        "-c:a", "aac", "-b:a", "32k", "-movflags", "+faststart", P("tt_hevc_32k.mp4"))
-    ff(*vsrc(576, 1024, 30), *asrc(), *x264, "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", P("tt_h264_128k.mp4"))
+    ff(*vsrc(576, 1024, 30), *asrc(), *x264, "-c:a", "aac", "-b:a", "32k", "-movflags", "+faststart", P("tt_h264_32k.mp4"))
+    # TikTok's own download: same picture with a watermark, a 2 s outro, and the clearer sound
+    ff(*vsrc(576, 1024, 30, "5"), *asrc("5"), *x264, "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", P("tt_download_128k.mp4"))
     catalog["https://www.tiktok.com/@vidkeep/video/7000000000000000777"] = {"info": {
         "id": "7000000000000000777", "title": "Demo — TikTok variants with different sound", "duration": 3, "extractor_key": "TikTok",
         "thumbnail": None, "formats": [
+            {"format_id": "download", "ext": "mp4", "width": 576, "height": 1024, "vcodec": "h264", "acodec": "aac", "format_note": "Download video, watermarked", "protocol": "https", "_path": "tt_download_128k.mp4"},
             {"format_id": "bytevc1_540p_331608-0", "ext": "mp4", "width": 576, "height": 1024, "vcodec": "h265", "acodec": "aac", "tbr": 331, "protocol": "https", "_path": "tt_hevc_32k.mp4"},
             {"format_id": "bytevc1_540p_331608-1", "ext": "mp4", "width": 576, "height": 1024, "vcodec": "h265", "acodec": "aac", "tbr": 331, "protocol": "https", "_path": "tt_hevc_32k.mp4"},
-            {"format_id": "h264_540p_989516-0", "ext": "mp4", "width": 576, "height": 1024, "vcodec": "h264", "acodec": "aac", "tbr": 989, "protocol": "https", "_path": "tt_h264_128k.mp4"},
+            {"format_id": "h264_540p_989516-0", "ext": "mp4", "width": 576, "height": 1024, "vcodec": "h264", "acodec": "aac", "tbr": 989, "protocol": "https", "_path": "tt_h264_32k.mp4"},
         ]}}
 
     # --- Error cases

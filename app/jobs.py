@@ -318,7 +318,8 @@ class JobManager:
             os.replace(vpath, out)
             untouched = True
         else:
-            command = media.remux(vpath, apath, out, container, vfam, vsum["video"].get("codec_tag"), timeout)
+            trim = bool(apath and asum and asum.get("video"))
+            command = media.remux(vpath, apath, out, container, vfam, vsum["video"].get("codec_tag"), timeout, trim_to_video=trim)
             untouched = False
         if job.cancel_event.is_set():
             raise ExtractError("cancelled")
@@ -331,7 +332,7 @@ class JobManager:
         else:
             lossless = {
                 "video": media.compare_streams(vpath, vsum, out, "v"),
-                "audio": (media.compare_streams(apath, asum, out, "a") if apath else
+                "audio": ((media.compare_prefix(apath, out, "a") if asum and asum.get("video") else media.compare_streams(apath, asum, out, "a")) if apath else
                           (media.compare_streams(vpath, vsum, out, "a") if vsum.get("audio") else None)),
             }
             if "different" in lossless.values():

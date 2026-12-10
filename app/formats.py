@@ -328,10 +328,27 @@ def build_options(info: dict) -> dict:
     same_lang = [a for a in audios if audio_key(a)[0] == best_lang]
     best_mp4_audio = next((a for a in same_lang if afamily(a.get("acodec")) in AUDIO_APPLE), None)
 
+    # Files that carry picture + sound, measured: the best sound among them can serve another file's picture
+    # (seen live: TikTok's play variants had 32 kb/s HE-AACv2; its own download file, 128 kb/s AAC-LC).
+    sound_files = sorted((f for f in videos if f.get("_probed") and has_audio(f) is True and _num(f.get("abr"))
+                          and afamily(f.get("acodec")) in AUDIO_APPLE and _proto(f) in ("http", "https")),
+                         key=lambda f: _num(f.get("abr")), reverse=True)
+
+    def richer_sound(v: dict) -> dict | None:
+        own = _num(v.get("abr"))
+        if not own or not sound_files or sound_files[0] is v:
+            return None
+        r = sound_files[0]
+        return r if _num(r.get("abr")) >= max(own * 1.25, own + 24) else None
+
     cands: list[tuple[tuple, dict]] = []
     for v in videos:
         va = has_audio(v)
         if va is True or best_audio is None:
+            if va is True and not is_watermarked(v) and (r := richer_sound(v)) is not None:
+                o = make_option(v, r)
+                cands.append((_option_sort_key(o, v, r), o))
+                continue
             o = make_option(v, None)
             cands.append((_option_sort_key(o, v, None), o))
             continue

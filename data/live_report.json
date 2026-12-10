@@ -1,0 +1,162 @@
+{
+ "fetched_at": "2026-12-10T14:02:29Z",
+ "health": {
+  "ok": true,
+  "extractor": "yt-dlp",
+  "extractor_version": "2026.12.06",
+  "ffmpeg": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+  "jobs": {},
+  "demo": false
+ },
+ "platforms": {
+  "generated_at": "2026-12-10T12:30:12+00:00",
+  "environment": "Render free (Frankfurt) · yt-dlp 2026.12.06 · last committed live result, shown until the next live check finishes",
+  "iphone_conversion": null,
+  "platforms": [
+   {
+    "key": "instagram",
+    "name": "Instagram",
+    "status": "verified",
+    "passed": 2,
+    "total": 2,
+    "note": "",
+    "checked_at": "2026-12-10T12:30:12+00:00"
+   },
+   {
+    "key": "tiktok",
+    "name": "TikTok",
+    "status": "partial",
+    "passed": 1,
+    "total": 2,
+    "note": "one test link was a profile page, not a video",
+    "checked_at": "2026-12-10T12:30:12+00:00"
+   },
+   {
+    "key": "facebook",
+    "name": "Facebook",
+    "status": "verified",
+    "passed": 2,
+    "total": 2,
+    "note": "",
+    "checked_at": "2026-12-10T12:30:12+00:00"
+   },
+   {
+    "key": "x",
+    "name": "X / Twitter",
+    "status": "partial",
+    "passed": 1,
+    "total": 2,
+    "note": "one test video exceeded the 150 MB test size cap",
+    "checked_at": "2026-12-10T12:30:12+00:00"
+   },
+   {
+    "key": "reddit",
+    "name": "Reddit",
+    "status": "unavailable",
+    "passed": 0,
+    "total": 2,
+    "note": "login_required",
+    "checked_at": "2026-12-10T12:30:12+00:00"
+   },
+   {
+    "key": "pinterest",
+    "name": "Pinterest",
+    "status": "verified",
+    "passed": 2,
+    "total": 2,
+    "note": "",
+    "checked_at": "2026-12-10T12:30:12+00:00"
+   },
+   {
+    "key": "threads",
+    "name": "Threads",
+    "status": "untested",
+    "passed": 0,
+    "total": 0,
+    "note": "no public test link available",
+    "checked_at": "2026-12-10T12:30:12+00:00"
+   },
+   {
+    "key": "snapchat",
+    "name": "Snapchat",
+    "status": "unavailable",
+    "passed": 0,
+    "total": 2,
+    "note": "extraction_failed; unavailable",
+    "checked_at": "2026-12-10T12:30:12+00:00"
+   },
+   {
+    "key": "vimeo",
+    "name": "Vimeo",
+    "status": "unavailable",
+    "passed": 0,
+    "total": 2,
+    "note": "extraction_failed; login_required",
+    "checked_at": "2026-12-10T12:30:12+00:00"
+   },
+   {
+    "key": "dailymotion",
+    "name": "Dailymotion",
+    "status": "unavailable",
+    "passed": 0,
+    "total": 2,
+    "note": "no_formats; quality_unavailable (inconsistent answers to cloud IPs)",
+    "checked_at": "2026-12-10T12:30:12+00:00"
+   },
+   {
+    "key": "twitch",
+    "name": "Twitch",
+    "status": "verified",
+    "passed": 2,
+    "total": 2,
+    "note": "",
+    "checked_at": "2026-12-10T12:30:12+00:00"
+   },
+   {
+    "key": "linkedin",
+    "name": "LinkedIn",
+    "status": "unavailable",
+    "passed": 0,
+    "total": 2,
+    "note": "login_required",
+    "checked_at": "2026-12-10T12:30:12+00:00"
+   },
+   {
+    "key": "bilibili",
+    "name": "Bilibili",
+    "status": "unavailable",
+    "passed": 0,
+    "total": 2,
+    "note": "network",
+    "checked_at": "2026-12-10T12:30:12+00:00"
+   },
+   {
+    "key": "streamable",
+    "name": "Streamable",
+    "status": "verified",
+    "passed": 2,
+    "total": 2,
+    "note": "",
+    "checked_at": "2026-12-10T12:30:12+00:00"
+   },
+   {
+    "key": "tumblr",
+    "name": "Tumblr",
+    "status": "unavailable",
+    "passed": 0,
+    "total": 2,
+    "note": "network",
+    "checked_at": "2026-12-10T12:30:12+00:00"
+   },
+   {
+    "key": "bluesky",
+    "name": "Bluesky",
+    "status": "partial",
+    "passed": 1,
+    "total": 2,
+    "note": "extraction_failed",
+    "checked_at": "2026-12-10T12:30:12+00:00"
+   }
+  ]
+ }
+}

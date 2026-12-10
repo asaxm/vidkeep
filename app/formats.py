@@ -341,7 +341,7 @@ def build_options(info: dict) -> dict:
         else:
             more.append(o)
 
-    # Drop lower-quality renditions whose only difference is a lower bitrate of the same shape.
+    primary = add_iphone_conversions(primary)
     silent = all(o["has_audio"] is False for o in primary)
     audio_unknown = any(o["has_audio"] is None for o in primary)
     return {
@@ -353,8 +353,32 @@ def build_options(info: dict) -> dict:
     }
 
 
+CONVERT_SUFFIX = "~h264"
+
+
+def add_iphone_conversions(primary: list[dict]) -> list[dict]:
+    """iPhone/iPad cannot decode VP9/AV1. For every size above the largest version that already
+    plays on iPhone, offer an explicit H.264 conversion of the original (opt-in, labelled; the
+    original stays the default elsewhere)."""
+    native = [o for o in primary if o["plays_everywhere"]]
+    best_native = max((min(o["width"] or 0, o["height"] or 0) for o in native), default=0)
+    out = []
+    for o in primary:
+        out.append(o)
+        short = min(o["width"] or 0, o["height"] or 0)
+        if (not o["plays_everywhere"] and not o.get("converted") and o["vcodec"] in ("vp9", "av1")
+                and not o["hdr"] and short > best_native):
+            out.append(dict(o, id=o["id"] + CONVERT_SUFFIX, converted=True, plays_everywhere=True, compat=True,
+                            vcodec="h264", vcodec_raw="avc1 (converted)", container="mp4",
+                            acodec=o["acodec"] if o["acodec"] in AUDIO_APPLE else ("aac" if o["acodec"] else None),
+                            filesize=None, filesize_is_estimate=True))
+    return out
+
+
 def find_formats(info: dict, option_id: str) -> tuple[dict | None, dict | None]:
     """Locate the exact formats for an option id in a (fresh) extraction."""
+    if option_id.endswith(CONVERT_SUFFIX):
+        option_id = option_id[: -len(CONVERT_SUFFIX)]
     by_id = {str(f.get("format_id")): f for f in (info.get("formats") or []) if usable(f)}
     if not by_id and info.get("format_id") is not None:
         by_id = {str(info["format_id"]): info}

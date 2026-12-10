@@ -8,7 +8,7 @@
       url_label: "Video or post link", url_placeholder: "https://…", paste: "Paste", clear: "Clear link", analyze: "Analyze",
       analyzing: "Analyzing the link…", detected: "Detected: {p}", choose_video: "This post has several videos — choose one",
       quality: "Quality", more_formats: "More formats (other codecs)", download: "Download",
-      best: "Best", compat: "MP4 · plays everywhere", no_audio: "no audio", audio_unknown: "audio unknown", estimate: "est.",
+      best: "Best", compat: "MP4 · plays everywhere", iphone: "iPhone · converted", no_audio: "no audio", audio_unknown: "audio unknown", estimate: "est.",
       size_unknown: "size unknown", cancel: "Cancel", ready: "Your video is ready", save: "Save video", share: "Share / Save to Photos",
       again: "Download another video", tech: "Technical details",
       ios_tip: "iPhone: the file goes to Files › Downloads. To put it in Photos, use “Share / Save to Photos”, or open it in Files and tap Share › Save Video.",
@@ -18,12 +18,13 @@
       note_webm: "Best quality here is only available as VP9/AV1 + Opus, saved as WebM without conversion. It plays in browsers, Android and VLC; iPhone Photos can't open WebM — pick an “MP4 · plays everywhere” option if you need that.",
       note_mkv: "These streams can't be stored in MP4 without converting them, so the file is saved as MKV (plays in VLC and most desktop players, not in iPhone Photos).",
       note_wm: "The platform only offers a watermarked version of this video.",
+      note_convert: "This platform only provides this quality in VP9, which iPhone can't play, so the server converts it to H.264 at very high quality (same resolution, frame rate and length; audio kept as is). Takes about {m} min.",
       note_ios: "Selected the best version that plays on iPhone. {q} is also available above, but only in VP9, which iPhone Photos can't play (it plays on Android, PC and in VLC).",
       note_codec: "This quality only exists in VP9/AV1, which iPhone Photos may not play. Choose an option marked “MP4 · plays everywhere” if you need it on iPhone.",
       st_queued: "Waiting in line…", st_queued_pos: "Waiting in line (position {n})…", st_preparing: "Getting fresh links from the platform…",
       st_downloading: "Downloading original streams…", st_retrying: "Link expired — refreshing and retrying…",
-      st_merging: "Combining video and audio (stream copy, no re-encoding)…", st_verifying: "Checking the file…",
-      st_cancelled: "Download cancelled.",
+      st_merging: "Combining video and audio (stream copy, no re-encoding)…", st_converting: "Converting to H.264 for iPhone (high quality)…", st_verifying: "Checking the file…",
+      st_cancelled: "Download cancelled.", st_ready: "Ready", st_error: "Failed", st_expired: "Expired",
       expires: "The file is deleted from the server {m} minutes after it's ready.",
       privacy: "No account needed. Links you paste aren't stored, and files are deleted automatically after {m} minutes.",
       legal: "Only download content you have the right to save. DRM-protected and private content is not supported.",
@@ -36,7 +37,7 @@
       t_resolution: "Resolution", t_fps: "Frame rate", t_video: "Video codec", t_audio: "Audio", t_container: "Container", t_size: "File size",
       t_hdr: "Colour / HDR", t_processing: "Processing", t_lossless: "Stream check", t_duration: "Duration", t_source: "Source format",
       lossless_identical: "bit-identical to the platform's stream ✓", lossless_original: "original file, unmodified ✓",
-      lossless_framing: "same coded data, container framing rewritten (no re-encoding)", none: "none (silent)",
+      lossless_framing: "same coded data, container framing rewritten (no re-encoding)", lossless_converted: "converted to H.264 for iPhone (same resolution and frame rate)", none: "none (silent)",
       proc_copy: "Stream copy (remux) — no re-encoding", lv_video: "Video", lv_audio: "Audio", proc_orig: "Original file delivered unchanged",
       errors: {
         invalid_url: "That doesn't look like a valid link. Paste the full address of a video or post.",
@@ -80,7 +81,7 @@
       url_label: "رابط الفيديو أو المنشور", url_placeholder: "https://…", paste: "لصق", clear: "مسح الرابط", analyze: "تحليل",
       analyzing: "جارٍ تحليل الرابط…", detected: "المنصة: {p}", choose_video: "هذا المنشور يحتوي على عدة فيديوهات — اختر واحدًا",
       quality: "الجودة", more_formats: "صيغ أخرى (ترميزات مختلفة)", download: "تنزيل",
-      best: "الأفضل", compat: "MP4 · يعمل في كل مكان", no_audio: "بدون صوت", audio_unknown: "الصوت غير معروف", estimate: "تقديري",
+      best: "الأفضل", compat: "MP4 · يعمل في كل مكان", iphone: "للآيفون · محوّل", no_audio: "بدون صوت", audio_unknown: "الصوت غير معروف", estimate: "تقديري",
       size_unknown: "الحجم غير معروف", cancel: "إلغاء", ready: "الفيديو جاهز", save: "حفظ الفيديو", share: "مشاركة / حفظ في الصور",
       again: "تنزيل فيديو آخر", tech: "التفاصيل التقنية",
       ios_tip: "على الآيفون: يُحفظ الملف في تطبيق الملفات › التنزيلات. لنقله إلى الصور استخدم «مشاركة / حفظ في الصور»، أو افتحه في الملفات ثم مشاركة › حفظ الفيديو.",
@@ -90,12 +91,13 @@
       note_webm: "أعلى جودة هنا متاحة فقط بترميز VP9/AV1 مع Opus، وتُحفظ بصيغة WebM دون تحويل. تعمل في المتصفحات وأندرويد وVLC؛ تطبيق الصور في الآيفون لا يفتح WebM — اختر خيار «MP4 · يعمل في كل مكان» إن احتجت ذلك.",
       note_mkv: "لا يمكن حفظ هذه المسارات في MP4 دون تحويلها، لذا يُحفظ الملف بصيغة MKV (يعمل في VLC ومعظم مشغلات الكمبيوتر، وليس في صور الآيفون).",
       note_wm: "المنصة لا توفر سوى نسخة بعلامة مائية من هذا الفيديو.",
+      note_convert: "المنصة توفر هذه الجودة بترميز VP9 فقط ولا يشغّله الآيفون، لذا يحوّلها الخادم إلى H.264 بجودة عالية جدًا (نفس الدقة ومعدل الإطارات والمدة، والصوت كما هو). يستغرق نحو {m} دقيقة.",
       note_ios: "اخترنا أفضل نسخة تعمل على الآيفون. الجودة {q} متاحة أيضًا في الأعلى لكن بترميز VP9 الذي لا يشغّله تطبيق الصور في الآيفون (تعمل على أندرويد والكمبيوتر وVLC).",
       note_codec: "هذه الجودة متاحة فقط بترميز VP9/AV1 وقد لا يشغّلها تطبيق الصور في الآيفون. اختر خيارًا مكتوبًا عليه «MP4 · يعمل في كل مكان» إن احتجته على الآيفون.",
       st_queued: "في قائمة الانتظار…", st_queued_pos: "في قائمة الانتظار (الترتيب {n})…", st_preparing: "جارٍ جلب روابط حديثة من المنصة…",
       st_downloading: "جارٍ تنزيل المسارات الأصلية…", st_retrying: "انتهت صلاحية الرابط — جارٍ التحديث وإعادة المحاولة…",
-      st_merging: "جارٍ دمج الصورة والصوت (نسخ مباشر بدون إعادة ترميز)…", st_verifying: "جارٍ فحص الملف…",
-      st_cancelled: "تم إلغاء التنزيل.",
+      st_merging: "جارٍ دمج الصورة والصوت (نسخ مباشر بدون إعادة ترميز)…", st_converting: "جارٍ التحويل إلى H.264 للآيفون (جودة عالية)…", st_verifying: "جارٍ فحص الملف…",
+      st_cancelled: "تم إلغاء التنزيل.", st_ready: "جاهز", st_error: "فشل", st_expired: "منتهي",
       expires: "يُحذف الملف من الخادم بعد {m} دقيقة من جاهزيته.",
       privacy: "لا حاجة لحساب. الروابط التي تلصقها لا تُحفظ، والملفات تُحذف تلقائيًا بعد {m} دقيقة.",
       legal: "نزّل فقط المحتوى الذي يحق لك حفظه. المحتوى المحمي بـ DRM والمحتوى الخاص غير مدعومين.",
@@ -108,7 +110,7 @@
       t_resolution: "الدقة", t_fps: "معدل الإطارات", t_video: "ترميز الفيديو", t_audio: "الصوت", t_container: "الحاوية", t_size: "حجم الملف",
       t_hdr: "الألوان / HDR", t_processing: "المعالجة", t_lossless: "فحص المسارات", t_duration: "المدة", t_source: "صيغة المصدر",
       lossless_identical: "مطابق بت ببت لمسار المنصة ✓", lossless_original: "الملف الأصلي دون أي تعديل ✓",
-      lossless_framing: "نفس البيانات المرمّزة، أُعيد تغليف الحاوية فقط (بدون إعادة ترميز)", none: "لا يوجد (صامت)",
+      lossless_framing: "نفس البيانات المرمّزة، أُعيد تغليف الحاوية فقط (بدون إعادة ترميز)", lossless_converted: "محوّل إلى H.264 للآيفون (نفس الدقة ومعدل الإطارات)", none: "لا يوجد (صامت)",
       proc_copy: "نسخ المسارات (إعادة تغليف) — بدون إعادة ترميز", lv_video: "الفيديو", lv_audio: "الصوت", proc_orig: "الملف الأصلي كما هو",
       errors: {
         invalid_url: "هذا لا يبدو رابطًا صالحًا. الصق العنوان الكامل للفيديو أو المنشور.",
@@ -352,7 +354,8 @@
       if (o.fps && o.fps > 31) add(`${Math.round(o.fps)}fps`);
       if (o.hdr) add(o.dynamic_range && o.dynamic_range !== "SDR" ? o.dynamic_range : "HDR", "hdr");
       const bestPlays = (entry.options[0] || {}).plays_everywhere;
-      if (o.compat || (o.plays_everywhere && !bestPlays)) add(t("compat"), "compat");
+      if (o.converted) add(t("iphone"), "compat");
+      else if (o.compat || (o.plays_everywhere && !bestPlays)) add(t("compat"), "compat");
       node.querySelector(".option-sub").textContent = optionSub(o);
       container.append(node);
     }
@@ -374,7 +377,8 @@
     else if (o.container === "webm") { cn.hidden = false; cn.textContent = t("note_webm"); }
     else if (o.container === "mkv") { cn.hidden = false; cn.textContent = t("note_mkv"); }
     else if (o.vcodec && !o.plays_everywhere) { cn.hidden = false; cn.textContent = t("note_codec"); }
-    if (e._iosSwitched && o.plays_everywhere) { cn.hidden = false; cn.textContent = t("note_ios", { q: e._iosSwitched }); }
+    if (o.converted) { cn.hidden = false; cn.textContent = t("note_convert", { m: Math.max(1, Math.round((e.duration || 30) * 0.1 / 60 * 10) / 10) }); }
+    else if (e._iosSwitched && o.plays_everywhere) { cn.hidden = false; cn.textContent = t("note_ios", { q: e._iosSwitched }); }
     if (e.silent) { an.hidden = false; an.textContent = t("silent_badge"); }
     else if (o.has_audio == null) { an.hidden = false; an.textContent = t("audio_unknown_note"); }
   }
@@ -406,7 +410,7 @@
       try {
         const v = await api(`/api/jobs/${job.id}?token=${encodeURIComponent(job.token)}`);
         renderJob(v);
-        if (["queued", "preparing", "downloading", "retrying", "merging", "verifying"].includes(v.state)) poll(document.hidden ? 3000 : 800);
+        if (["queued", "preparing", "downloading", "retrying", "merging", "converting", "verifying"].includes(v.state)) poll(document.hidden ? 3000 : 800);
         else store.sset("vk_job", null);
       } catch (e) {
         if (e.code === "not_found") { store.sset("vk_job", null); $("job").hidden = true; showError("expired"); return; }
@@ -427,6 +431,7 @@
     const text = v.state === "queued" && v.queue_position > 1 ? t("st_queued_pos", { n: v.queue_position }) : t(`st_${v.state}`);
     stage.append(` ${text}`);
     const stats = [];
+    if (v.state === "converting") { stats.push(`${pct}%`); if (v.eta != null) stats.push(`~${fmtDur(v.eta)}`); }
     if (v.state === "downloading") {
       stats.push(`${pct}%`);
       if (v.downloaded) stats.push(v.total ? `${fmtBytes(v.downloaded)} / ${fmtBytes(v.total)}` : fmtBytes(v.downloaded));
@@ -481,9 +486,9 @@
     row("t_container", f.container.toUpperCase());
     if (out.duration) row("t_duration", fmtDur(out.duration));
     row("t_size", fmtBytes(f.size));
-    row("t_processing", r.processing.startsWith("original") ? t("proc_orig") : t("proc_copy"));
+    row("t_processing", r.processing.startsWith("original") ? t("proc_orig") : r.processing.startsWith("converted") ? r.processing : t("proc_copy"));
     const ll = r.lossless || {};
-    const lv = (x) => x === "identical" ? t("lossless_identical") : x === "original_file" ? t("lossless_original") : x === "framing_only" ? t("lossless_framing") : "—";
+    const lv = (x) => x === "identical" ? t("lossless_identical") : x === "original_file" ? t("lossless_original") : x === "framing_only" ? t("lossless_framing") : x === "identical_copy" ? t("lossless_identical") : x === "converted" ? t("lossless_converted") : "—";
     row("t_lossless", `${t("lv_video")}: ${lv(ll.video)}${ll.audio ? ` · ${t("lv_audio")}: ${lv(ll.audio)}` : ""}`, ll.video === "identical" || ll.video === "original_file");
     const sf = r.source_format_ids || {};
     row("t_source", [sf.video, sf.audio].filter(Boolean).join(" + "));

@@ -274,3 +274,49 @@ def verify(out: dict, option: dict, src_video: dict, src_audio: dict | None, exp
         if abs(out["duration"] - expected_duration) > max(3.0, expected_duration * 0.03):
             issues.append("duration_mismatch")
     return issues
+
+
+# ---------------------------------------------------------------- iPhone conversion (opt-in only)
+X264_CRF = 18          # visually transparent for social-media sources (SSIM ~0.99 in tests)
+X264_PRESET = "veryfast"
+
+
+def transcode_command(video: str, audio: str | None, out: str, audio_is_aac: bool) -> list[str]:
+    cmd = [FFMPEG, "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", video]
+    if audio:
+        cmd += ["-i", audio]
+    cmd += ["-map", "0:v:0"] + (["-map", "1:a:0"] if audio else ["-map", "0:a?"])
+    cmd += ["-c:v", "libx264", "-preset", X264_PRESET, "-crf", str(X264_CRF), "-profile:v", "high",
+            "-pix_fmt", "yuv420p", "-x264-params", "rc-lookahead=20:ref=2", "-threads", "2"]
+    cmd += ["-c:a", "copy"] if audio_is_aac else ["-c:a", "aac", "-b:a", "192k"]
+    cmd += ["-map_metadata", "0", "-movflags", "+faststart", "-progress", "pipe:1", "-nostats", "-f", "mp4", out]
+    return cmd
+
+
+def transcode(video: str, audio: str | None, out: str, audio_is_aac: bool, duration: float | None,
+              progress, cancelled, timeout: int) -> list[str]:
+    """H.264 conversion with live progress. ``progress(fraction, speed)``; ``cancelled()`` aborts."""
+    import time as _time
+    cmd = transcode_command(video, audio, out, audio_is_aac)
+    try:
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, text=True)
+    except OSError as exc:
+        raise MediaError("ffmpeg_missing") from exc
+    start = _time.time()
+    try:
+        for line in proc.stdout:  # key=value lines from -progress
+            if cancelled() or _time.time() - start > timeout:
+                proc.kill()
+                raise MediaError("cancelled" if cancelled() else "ffmpeg_timeout")
+            key, _, val = line.strip().partition("=")
+            if key == "out_time_us" and duration and val.isdigit():
+                frac = min(int(val) / 1e6 / duration, 1.0)
+                el = _time.time() - start
+                progress(frac, (frac / el) if el > 0 else None)
+        proc.wait(timeout=60)
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+    if proc.returncode != 0 or not os.path.exists(out) or os.path.getsize(out) == 0:
+        raise MediaError("convert_failed")
+    return cmd

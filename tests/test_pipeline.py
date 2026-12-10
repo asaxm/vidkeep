@@ -249,7 +249,7 @@ def test_unlabelled_progressive_is_measured_and_iphone_option_offered(make_clien
     opts = a["entries"][0]["options"]
     best = opts[0]
     assert best["vcodec"] == "vp9" and best["container"] == "mp4" and not best["plays_everywhere"]   # highest quality first
-    ios = next(o for o in opts if o["plays_everywhere"])
+    ios = next(o for o in opts if o["plays_everywhere"] and not o.get("converted"))
     assert (ios["width"], ios["height"], ios["vcodec"]) == (640, 360, "h264")                     # measured, not guessed
     _, _, v, j = run_download(c, "https://www.instagram.com/reel/VKDEMOVP9/", option_id=ios["id"])
     assert v["state"] == "ready" and v["file"]["container"] == "mp4"
@@ -259,3 +259,38 @@ def test_probe_file_fields_reads_real_values(samples):
     from app.extractor import probe_file_fields
     r = probe_file_fields(src(samples, "yt_360p_progressive.mp4"))
     assert r["width"] == 640 and r["height"] == 360 and r["vcodec"] == "avc1" and r["acodec"].startswith("mp4a")
+
+
+def test_iphone_conversion_option_for_vp9_only_top_quality(make_client, samples, tmp_path):
+    """Instagram-style: 1080p exists only in VP9 -> an explicit '1080p for iPhone' H.264 conversion is offered."""
+    c = make_client()
+    a = c.post("/api/analyze", json={"url": "https://www.instagram.com/reel/VKDEMOVP9/"}).json()
+    e = a["entries"][0]
+    assert e["default_option_id"] == "dash-1080v+dash-a"                     # original stays the default
+    conv = next(o for o in e["options"] if o.get("converted"))
+    assert conv["id"] == "dash-1080v+dash-a~h264" and conv["plays_everywhere"] and (conv["width"], conv["height"]) == (1920, 1080)
+    _, _, v, j = run_download(c, "https://www.instagram.com/reel/VKDEMOVP9/", option_id=conv["id"])
+    assert v["state"] == "ready", v
+    out, r = fetch_file(c, j, tmp_path)
+    s = media.summarize(media.probe(out))
+    src_v = media.summarize(media.probe(src(samples, "yt_1080p60_vp9.webm")))["video"]
+    assert s["video"]["codec"] == "h264" and (s["video"]["width"], s["video"]["height"]) == (1920, 1080)
+    assert abs(s["video"]["fps"] - src_v["fps"]) < 0.1
+    assert frame_md5(out, "a") == frame_md5(src(samples, "yt_audio_aac.m4a"), "a")             # audio copied unchanged
+    assert v["report"]["lossless"]["audio"] == "identical_copy" and v["report"]["processing"].startswith("converted")
+    assert v["file"]["filename"].endswith("(1080p iPhone).mp4")
+    # visual quality vs the VP9 original
+    ssim = subprocess.run([FF, "-hide_banner", "-i", out, "-i", src(samples, "yt_1080p60_vp9.webm"), "-lavfi", "[0:v][1:v]ssim", "-f", "null", "-"],
+                          capture_output=True).stderr.decode()
+    all_ssim = float(ssim.split("All:")[1].split()[0])
+    assert all_ssim > 0.97, all_ssim
+
+
+def test_no_conversion_offered_when_iphone_version_exists_at_same_size():
+    from app.formats import build_options
+    info = {"formats": [
+        {"format_id": "v9", "protocol": "https", "ext": "mp4", "width": 1080, "height": 1920, "vcodec": "vp09", "acodec": "none"},
+        {"format_id": "h", "protocol": "https", "ext": "mp4", "width": 1080, "height": 1920, "vcodec": "avc1", "acodec": "none"},
+        {"format_id": "a", "protocol": "https", "ext": "m4a", "vcodec": None, "acodec": "mp4a.40.2", "abr": 128},
+    ]}
+    assert not any(o.get("converted") for o in build_options(info)["options"])

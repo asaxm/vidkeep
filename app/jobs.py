@@ -20,7 +20,7 @@ from .formats import MIME, choose_container
 
 log = logging.getLogger("vidkeep.jobs")
 
-ACTIVE_STATES = {"queued", "preparing", "downloading", "retrying", "merging", "verifying"}
+ACTIVE_STATES = {"queued", "preparing", "downloading", "retrying", "merging", "converting", "verifying"}
 FINAL_STATES = {"ready", "error", "cancelled", "expired"}
 RETRYABLE = {"access_denied", "network", "download_failed", "rate_limited"}
 
@@ -108,6 +108,7 @@ class JobManager:
         self.jobs: dict[str, Job] = {}
         self.lock = threading.Lock()
         self.pool = ThreadPoolExecutor(max_workers=max(1, settings.max_workers), thread_name_prefix="job")
+        self.convert_lock = threading.Semaphore(1)  # conversions are CPU-heavy: one at a time
         self._stop = threading.Event()
         os.makedirs(self.s.jobs_dir, exist_ok=True)
         os.chmod(self.s.jobs_dir, 0o700)
@@ -235,9 +236,10 @@ class JobManager:
         elif total_all:
             frac = min(done / total_all, 1.0) * (len(roles) / expected_roles)
         else:
-            frac = job.progress / 0.9 if job.progress else 0.0
+            frac = 0.0
+        share = 0.45 if job.option.get("converted") else 0.9   # conversions spend the rest converting
         self._set(job, state="downloading", downloaded=done, total=total_all, speed=d.get("speed"),
-                  eta=d.get("eta"), progress=max(job.progress, min(0.9, frac * 0.9)))
+                  eta=d.get("eta"), progress=max(job.progress, min(share, frac * share)))
 
     def _run(self, job: Job) -> None:
         if job.cancel_event.is_set() or job.state in FINAL_STATES:
@@ -301,6 +303,9 @@ class JobManager:
         vfam = media.vfam_of(vsum)
         afam = media.afam_of(asum) if asum else media.afam_of(vsum)
         container = choose_container(vfam, afam, os.path.splitext(vpath)[1][1:], os.path.splitext(apath)[1][1:] if apath else None)
+        converting = bool(job.option.get("converted"))
+        if converting:
+            return self._convert(job, result, vpath, apath, vsum, asum)
         out = os.path.join(job.dir, f"output.{container}")
         command = None
         if not apath and media.format_matches_container(vsum, container) and not (
@@ -365,3 +370,60 @@ class JobManager:
                   content_type=MIME.get(container, "application/octet-stream"), size=size, report=report,
                   finished=time.time(), speed=None, eta=None)
         log.info("job %s ready container=%s size=%s", job.id, container, size)
+
+    def _convert(self, job: Job, result: dict, vpath: str, apath: str | None, vsum: dict, asum: dict | None) -> None:
+        """Opt-in iPhone version: H.264 at visually transparent quality; audio copied when it is AAC."""
+        from .formats import quality_label
+        if vsum["video"].get("hdr"):
+            raise ExtractError("convert_hdr_unsupported")
+        afam = media.afam_of(asum) if asum else media.afam_of(vsum)
+        out = os.path.join(job.dir, "output.mp4")
+        duration = vsum.get("duration") or (result.get("entry") or {}).get("duration")
+        self._set(job, state="converting", progress=0.45, speed=None, eta=None)
+        start = time.time()
+
+        def prog(frac: float, rate: float | None) -> None:
+            eta = ((1 - frac) / rate) if rate else None
+            self._set(job, state="converting", progress=0.45 + 0.5 * frac, eta=eta)
+
+        with self.convert_lock:
+            if job.cancel_event.is_set():
+                raise ExtractError("cancelled")
+            cmd = media.transcode(vpath, apath, out, afam == "aac", duration, prog, job.cancel_event.is_set,
+                                  max(300, self.s.job_timeout_s - int(time.time() - job.created)))
+        self._set(job, state="verifying", progress=0.96)
+        osum = media.summarize(media.probe(out))
+        ov, sv = osum.get("video") or {}, vsum["video"]
+        issues = []
+        if (ov.get("width"), ov.get("height")) != (sv["width"], sv["height"]):
+            issues.append("resolution_changed")
+        if sv.get("fps") and ov.get("fps") and abs(sv["fps"] - ov["fps"]) > sv["fps"] * 0.02:
+            issues.append("frame_rate_changed")
+        if ov.get("codec") != "h264":
+            issues.append("not_h264")
+        if (asum and asum.get("audio") or vsum.get("audio")) and not osum.get("audio"):
+            issues.append("audio_missing")
+        if duration and osum.get("duration") and abs(osum["duration"] - duration) > max(3.0, duration * 0.03):
+            issues.append("duration_mismatch")
+        if issues:
+            raise ExtractError("verification_failed", False, ",".join(issues))
+        for p in (vpath, apath):
+            if p and os.path.exists(p):
+                os.remove(p)
+        ow, oh = ov.get("display_width"), ov.get("display_height")
+        label = (quality_label(ow, oh) if ow and oh else job.option.get("label") or "").split("·")[0].strip()
+        filename = safe_filename(job.title, f"{label} iPhone", "mp4")
+        report = {
+            "output": osum, "source_video": vsum, "source_audio": asum, "silent": not osum.get("audio"),
+            "lossless": {"video": "converted", "audio": "identical_copy" if afam == "aac" else "converted"},
+            "processing": f"converted to H.264 for iPhone (x264 {media.X264_PRESET}, CRF {media.X264_CRF}); "
+                          + ("audio copied unchanged" if afam == "aac" else "audio converted to AAC 192 kb/s"),
+            "convert_seconds": round(time.time() - start, 1),
+            "ffmpeg_args": [a if not a.startswith("/") else os.path.basename(a) for a in cmd],
+            "container_note": None, "source_format_ids": {"video": job.option.get("video_format_id"),
+                                                          "audio": job.option.get("audio_format_id")},
+            "verified": True, "notes": ["converted on request so it plays on iPhone; resolution, frame rate and duration unchanged"],
+        }
+        self._set(job, state="ready", progress=1.0, file_path=out, filename=filename, container="mp4",
+                  content_type="video/mp4", size=os.path.getsize(out), report=report, finished=time.time(), speed=None, eta=None)
+        log.info("job %s ready (converted) size=%s secs=%s", job.id, job.size, report["convert_seconds"])

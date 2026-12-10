@@ -262,3 +262,11 @@ def test_platform_status_falls_back_to_committed_results(make_client, monkeypatc
     d = c.get("/api/platforms").json()
     tw = next(p for p in d["platforms"] if p["key"] == "twitch")
     assert d["generated_at"].startswith("2026-12-10") and tw["status"] == "verified" and tw["passed"] == 2
+
+
+def test_youtube_switched_off(make_client, tmp_path):
+    c = make_client(Settings(data_dir=str(tmp_path / "yt"), disabled_platforms=frozenset({"youtube"}),
+                             platform_status_file=str(tmp_path / "s.json")))
+    r = analyze(c, "https://youtu.be/abc123")
+    assert r.status_code == 422 and r.json()["error"]["code"] == "platform_disabled"
+    assert all(p["key"] != "youtube" for p in c.get("/api/platforms").json()["platforms"])

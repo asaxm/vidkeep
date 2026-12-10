@@ -4,7 +4,7 @@
   const T = {
     en: {
       headline: "Save videos in their original quality",
-      subhead: "Paste a link from Instagram, TikTok, YouTube, X, Facebook and more. No re-encoding, no watermark added.",
+      subhead: "Paste a link from Instagram, TikTok, Facebook, X, Pinterest and more. No re-encoding, no watermark added.",
       url_label: "Video or post link", url_placeholder: "https://…", paste: "Paste", clear: "Clear link", analyze: "Analyze",
       analyzing: "Analyzing the link…", detected: "Detected: {p}", choose_video: "This post has several videos — choose one",
       quality: "Quality", more_formats: "More formats (other codecs)", download: "Download",
@@ -41,6 +41,7 @@
         blocked_destination: "That address can't be used.",
         dns_failed: "That website couldn't be reached. Check the link.",
         unsupported: "This website isn't supported, or the link isn't a video page.",
+        platform_disabled: "YouTube isn't supported on this site.",
         private: "This video is private. Only public videos can be downloaded.",
         login_required: "The platform requires signing in to view this video, so it can't be downloaded here.",
         age_restricted: "This video is age-restricted and needs a signed-in account.",
@@ -73,7 +74,7 @@
     },
     ar: {
       headline: "احفظ الفيديوهات بجودتها الأصلية",
-      subhead: "الصق رابطًا من إنستغرام أو تيك توك أو يوتيوب أو إكس أو فيسبوك وغيرها. بدون إعادة ترميز وبدون إضافة علامة مائية.",
+      subhead: "الصق رابطًا من إنستغرام أو تيك توك أو فيسبوك أو إكس أو بنترست وغيرها. بدون إعادة ترميز وبدون إضافة علامة مائية.",
       url_label: "رابط الفيديو أو المنشور", url_placeholder: "https://…", paste: "لصق", clear: "مسح الرابط", analyze: "تحليل",
       analyzing: "جارٍ تحليل الرابط…", detected: "المنصة: {p}", choose_video: "هذا المنشور يحتوي على عدة فيديوهات — اختر واحدًا",
       quality: "الجودة", more_formats: "صيغ أخرى (ترميزات مختلفة)", download: "تنزيل",
@@ -110,6 +111,7 @@
         blocked_destination: "لا يمكن استخدام هذا العنوان.",
         dns_failed: "تعذّر الوصول إلى هذا الموقع. تحقّق من الرابط.",
         unsupported: "هذا الموقع غير مدعوم، أو الرابط ليس صفحة فيديو.",
+        platform_disabled: "يوتيوب غير مدعوم في هذا الموقع.",
         private: "هذا الفيديو خاص. يمكن تنزيل الفيديوهات العامة فقط.",
         login_required: "المنصة تطلب تسجيل الدخول لمشاهدة هذا الفيديو، لذا لا يمكن تنزيله هنا.",
         age_restricted: "هذا الفيديو مقيّد بالعمر ويتطلب حسابًا مسجّلًا.",

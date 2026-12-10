@@ -195,7 +195,7 @@ def create_app(s: Settings | None = None, extractor=None) -> Starlette:
     async def platforms(request: Request):
         data = registry.load()
         return JSONResponse({"generated_at": data.get("generated_at"), "environment": data.get("environment"),
-                             "platforms": registry.summary()})
+                             "platforms": [p for p in registry.summary() if p["key"] not in s.disabled_platforms]})
 
     async def analyze(request: Request):
         if not authorized(request):
@@ -209,6 +209,8 @@ def create_app(s: Settings | None = None, extractor=None) -> Starlette:
         except netguard.UrlRejected as e:
             return err(e.code)
         platform = detect_platform(url)
+        if platform["key"] in s.disabled_platforms:
+            return err("platform_disabled", 422, platform=platform["name"])
         try:
             info = await run_blocking(extractor.extract, url, timeout=s.analyze_timeout_s)
         except asyncio.TimeoutError:

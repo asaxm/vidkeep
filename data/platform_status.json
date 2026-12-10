@@ -2,14 +2,6 @@
  "generated_at": "2026-12-10T12:30:12+00:00",
  "environment": "Render free (Frankfurt) · yt-dlp 2026.12.06 · last committed live result, shown until the next live check finishes",
  "platforms": {
-  "youtube": {
-   "name": "YouTube",
-   "status": "unavailable",
-   "passed": 0,
-   "total": 2,
-   "note": "blocked_by_platform",
-   "checked_at": "2026-12-10T12:30:12+00:00"
-  },
   "instagram": {
    "name": "Instagram",
    "status": "verified",

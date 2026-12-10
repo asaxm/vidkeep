@@ -53,7 +53,7 @@ Last full live check: 10 Dec 2026, 12:30 UTC, on Render (Frankfurt), yt-dlp 2026
 | X / Twitter | ⚠️ 1/2 | Video + audio OK; the other test video exceeded the 150 MB test cap |
 | Bluesky | ⚠️ 1/2 | 1080p with audio OK; one test post's metadata request was refused |
 | Dailymotion | ❌ flaky | Answers cloud IPs inconsistently (sometimes no formats); bounded retries added |
-| YouTube | ❌ blocked | "Sign in to confirm you're not a bot" for cloud IPs |
+| YouTube | switched off | Not needed (owner's decision, 10 Dec 2026); set `DISABLED_PLATFORMS` to change |
 | Reddit, LinkedIn, Vimeo | ❌ login | Require a signed-in account from cloud servers |
 | Snapchat, Bilibili, Tumblr | ❌ | Extraction/network refusals from this host |
 | Threads | not tested | No public test link available yet; add one to `data/test_urls.json` |

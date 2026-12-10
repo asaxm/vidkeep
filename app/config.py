@@ -48,6 +48,9 @@ class Settings:
     proxy_url: str = field(default_factory=lambda: os.environ.get("PROXY_URL", ""))
     # Re-run real platform verification every N hours in the background (0 = off).
     smoke_interval_h: int = field(default_factory=lambda: _int("SMOKE_INTERVAL_HOURS", 0))
+    # Platforms switched off by the owner (comma-separated keys from app/platforms.py).
+    disabled_platforms: frozenset = field(default_factory=lambda: frozenset(
+        k.strip().lower() for k in os.environ.get("DISABLED_PLATFORMS", "youtube").split(",") if k.strip()))
     # Test / demo only: use the built-in fake extractor instead of yt-dlp.
     fake_extractor: bool = field(default_factory=lambda: _bool("VIDKEEP_FAKE_EXTRACTOR", False))
     platform_status_file: str = field(

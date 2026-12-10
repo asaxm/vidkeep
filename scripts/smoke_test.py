@@ -97,6 +97,9 @@ def run(platform_keys: list[str] | None = None, settings: Settings | None = None
     for key, name, _ in PLATFORMS:
         if platform_keys and key not in platform_keys:
             continue
+        if key in s.disabled_platforms:
+            result_platforms.pop(key, None)
+            continue
         candidates = (curated.get(key, []) + [u for u in fallback.get(key, []) if u not in curated.get(key, [])])[:PER_PLATFORM * 3]
         tests = []
         for url in candidates:

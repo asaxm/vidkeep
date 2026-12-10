@@ -214,7 +214,9 @@ def create_app(s: Settings | None = None, extractor=None) -> Starlette:
         except asyncio.TimeoutError:
             return err("network", 504, temporary=True)
         except ExtractError as e:
-            return err(e.code, 422, temporary=e.temporary)
+            # detail is the extractor's message with every URL removed (see extractor.redact)
+            log.warning("analyze failed host=%s code=%s detail=%s", urllib.parse.urlsplit(url).hostname, e.code, e.detail[:300])
+            return err(e.code, 422, temporary=e.temporary, detail=e.detail[:300])
         except Exception as e:  # noqa: BLE001
             log.error("analyze failed: %s", type(e).__name__)
             return err("extraction_failed", 500, temporary=True)

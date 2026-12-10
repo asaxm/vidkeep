@@ -211,7 +211,7 @@ class JobManager:
                 os.remove(os.path.join(job.dir, name))
             except OSError:
                 pass
-        log.info("job %s %s code=%s", job.id, state, code)
+        log.info("job %s %s code=%s detail=%s", job.id, state, code, job.error_detail[:300])
 
     def _progress(self, job: Job, role: str, d: dict) -> None:
         r = job._roles.setdefault(role, {"done": 0, "total": None})

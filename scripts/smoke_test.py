@@ -114,21 +114,27 @@ def run(platform_keys: list[str] | None = None, settings: Settings | None = None
             status, note = "unavailable", "; ".join(sorted({t.get("error") or "" for t in tests}))
         result_platforms[key] = {"name": name, "status": status, "note": note, "tests": tests,
                                  "checked_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}
+        _write(status_path, result_platforms, extractor, started, final=False)  # progress is visible while running
     jobs.shutdown()
     shutil.rmtree(work, ignore_errors=True)
+    return _write(status_path, result_platforms, extractor, started, final=True)
+
+
+def _write(status_path: str, platforms: dict, extractor, started: float, final: bool) -> dict:
     data = {
         "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-        "environment": f"{socket.gethostname()} · yt-dlp {extractor.version()}",
+        "environment": f"{socket.gethostname()} · yt-dlp {extractor.version()}" + ("" if final else " · check in progress"),
         "duration_s": round(time.time() - started),
-        "platforms": result_platforms,
+        "platforms": platforms,
     }
     os.makedirs(os.path.dirname(status_path) or ".", exist_ok=True)
     tmp = status_path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(data, fh, ensure_ascii=False, indent=1)
     os.replace(tmp, status_path)
-    with open(os.path.splitext(status_path)[0] + "_report.md", "w", encoding="utf-8") as fh:
-        fh.write(markdown(data))
+    if final:
+        with open(os.path.splitext(status_path)[0] + "_report.md", "w", encoding="utf-8") as fh:
+            fh.write(markdown(data))
     return data
 
 
@@ -154,7 +160,7 @@ def test_one(url: str, extractor, jobs: JobManager) -> dict:
         while job.state not in ("ready", "error", "cancelled") and time.time() < deadline:
             time.sleep(1)
         if job.state != "ready":
-            raise ExtractError(job.error_code or "timeout")
+            raise ExtractError(job.error_code or "timeout", detail=job.error_detail)
         out = job.report["output"]
         v = out["video"] or {}
         rec.update(ok=True, width=v.get("display_width"), height=v.get("display_height"), fps=v.get("fps"),
@@ -163,6 +169,7 @@ def test_one(url: str, extractor, jobs: JobManager) -> dict:
                    lossless=job.report["lossless"], orientation="portrait" if (v.get("display_height") or 0) > (v.get("display_width") or 0) else "landscape")
     except ExtractError as e:
         rec["error"] = e.code
+        rec["detail"] = (e.detail or "")[:200]
     except Exception as e:  # noqa: BLE001
         rec["error"] = f"internal:{type(e).__name__}"
     return rec

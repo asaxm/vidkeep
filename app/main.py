@@ -116,6 +116,23 @@ def _smoke_loop(s: Settings, busy) -> None:
         time.sleep(s.smoke_interval_h * 3600)
 
 
+def hash_code(code: str, n: int = 2 ** 14, r: int = 8, p: int = 1) -> str:
+    salt = secrets.token_bytes(16)
+    dk = hashlib.scrypt(code.encode(), salt=salt, n=n, r=r, p=p, dklen=32)
+    return f"scrypt${n}${r}${p}${salt.hex()}${dk.hex()}"
+
+
+def check_code_hash(code: str, stored: str) -> bool:
+    try:
+        kind, n, r, p, salt, want = stored.split("$")
+        if kind != "scrypt":
+            return False
+        dk = hashlib.scrypt(code.encode(), salt=bytes.fromhex(salt), n=int(n), r=int(r), p=int(p), dklen=32, maxmem=64 * 1024 * 1024)
+        return hmac.compare_digest(dk.hex(), want)
+    except (ValueError, TypeError):
+        return False
+
+
 def create_app(s: Settings | None = None, extractor=None) -> Starlette:
     s = s or default_settings
     os.makedirs(s.data_dir, exist_ok=True)
@@ -138,7 +155,14 @@ def create_app(s: Settings | None = None, extractor=None) -> Starlette:
     registry = StatusRegistry(s.platform_status_file)
     analyze_pool = ThreadPoolExecutor(max_workers=max(1, s.analyze_workers), thread_name_prefix="analyze")
     secret = (s.session_secret or secrets.token_hex(32)).encode()
-    session_value = hmac.new(secret, ("vk:" + s.access_code).encode(), hashlib.sha256).hexdigest() if s.access_code else None
+    gate = s.access_code_hash or s.access_code
+    # the session cookie is tied to the current code: changing the code signs everyone out
+    session_value = hmac.new(secret, ("vk:" + gate).encode(), hashlib.sha256).hexdigest() if gate else None
+
+    def code_ok(code: str) -> bool:
+        if s.access_code_hash:
+            return check_code_hash(code, s.access_code_hash)
+        return hmac.compare_digest(hashlib.sha256(code.encode()).digest(), hashlib.sha256(s.access_code.encode()).digest())
     demo_mode = getattr(extractor, "name", "") == "fake"
 
     def client_ip(request: Request) -> str:
@@ -211,7 +235,7 @@ def create_app(s: Settings | None = None, extractor=None) -> Starlette:
             return err("rate_limited_local")
         body = await json_body(request)
         code = str(body.get("code", ""))
-        if not hmac.compare_digest(hashlib.sha256(code.encode()).digest(), hashlib.sha256(s.access_code.encode()).digest()):
+        if not code_ok(code.strip()):
             return err("forbidden")
         resp = JSONResponse({"ok": True})
         resp.set_cookie("vk_session", session_value, max_age=60 * 60 * 24 * 90, httponly=True, samesite="strict",

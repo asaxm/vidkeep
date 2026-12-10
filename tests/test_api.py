@@ -310,3 +310,15 @@ def test_conversion_child_is_first_to_go_when_memory_runs_out(tmp_path):
     out = subprocess.run([sys.executable, "-c", "print(open('/proc/self/oom_score_adj').read())"],
                          capture_output=True, text=True, preexec_fn=media._sacrificial)
     assert out.stdout.strip() == "1000"
+
+
+def test_access_code_hash(make_client, tmp_path):
+    from app.main import check_code_hash, hash_code
+    h = hash_code("Jawdatop-test")
+    assert check_code_hash("Jawdatop-test", h) and not check_code_hash("jawdatop-test", h) and not check_code_hash("x", "bad")
+    s = Settings(data_dir=str(tmp_path / "d9"), access_code="old-code", access_code_hash=h, session_secret="y" * 32,
+                 platform_status_file=str(tmp_path / "s.json"))
+    c = make_client(s)
+    assert c.post("/api/session", json={"code": "old-code"}).status_code == 403      # the hash replaces the old code
+    assert c.post("/api/session", json={"code": " Jawdatop-test "}).status_code == 200
+    assert analyze(c, YT).status_code == 200

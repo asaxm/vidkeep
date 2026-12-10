@@ -108,7 +108,7 @@ Free instances normally sleep after 15 minutes idle. `.github/workflows/keepaliv
 - **Isolation:** each job has its own `0700` directory; download needs the job's random 192-bit token; files and directories are deleted after `RETENTION_MIN` (default 60 min); leftovers are wiped at startup.
 - **Limits:** file size, duration, per-job timeout, worker pool, queue size, per-IP active jobs, per-IP rate limits, disk-space check.
 - **Logging:** no pasted links, signed media URLs, cookies or tokens are logged (yt-dlp messages are redacted; HTTP log records paths only; Caddy access log disabled).
-- **Optional private access:** set `ACCESS_CODE` and visitors enter it once per device (HMAC-signed, HttpOnly cookie).
+- **Optional private access:** visitors enter a code once per device (HMAC-signed, HttpOnly cookie). The live code is stored only as a scrypt hash in `app/access_code.scrypt`; change it with `python scripts/set_access_code.py` and push (no dashboard needed; everyone is signed out). Without that file, `ACCESS_CODE` applies.
 - No DRM circumvention and no private/restricted content.
 
 ## Maintenance

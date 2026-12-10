@@ -19,6 +19,24 @@ def _bool(name: str, default: bool) -> bool:
     return v.strip().lower() in {"1", "true", "yes", "on"}
 
 
+ACCESS_CODE_HASH_FILE = os.path.join(os.path.dirname(__file__), "access_code.scrypt")
+
+
+def _code_hash_setting() -> str:
+    env = os.environ.get("ACCESS_CODE_HASH", "")
+    if env.lower() == "none":  # tests / local demo: no gate from the file
+        return ""
+    return env or _read_hash_file()
+
+
+def _read_hash_file() -> str:
+    try:
+        with open(ACCESS_CODE_HASH_FILE, encoding="ascii") as fh:
+            return fh.read().strip()
+    except OSError:
+        return ""
+
+
 @dataclass(frozen=True)
 class Settings:
     data_dir: str = field(default_factory=lambda: os.environ.get("DATA_DIR", "/tmp/vidkeep"))
@@ -41,6 +59,9 @@ class Settings:
     trust_proxy: bool = field(default_factory=lambda: _bool("TRUST_PROXY", False))
     # Optional private-access code. Empty = open site.
     access_code: str = field(default_factory=lambda: os.environ.get("ACCESS_CODE", ""))
+    # scrypt hash of the access code ("scrypt$N$r$p$salt$hash"). When set, it replaces ACCESS_CODE, so the code
+    # can be changed with a commit (scripts/set_access_code.py) - no hosting dashboard needed, no plain code stored.
+    access_code_hash: str = field(default_factory=lambda: _code_hash_setting())
     session_secret: str = field(default_factory=lambda: os.environ.get("SESSION_SECRET", ""))
     # Optional extractor credentials / routing (never logged).
     cookies_file: str = field(default_factory=lambda: os.environ.get("COOKIES_FILE") or (

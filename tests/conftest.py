@@ -5,6 +5,7 @@ import time
 
 import pytest
 
+os.environ.setdefault("ACCESS_CODE_HASH", "none")  # the deployed code's hash file is not a test gate
 os.environ["VIDKEEP_NO_AUTOAPP"] = "1"
 os.environ["DISABLED_PLATFORMS"] = ""  # tests use YouTube-style demo links; production default switches YouTube off
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

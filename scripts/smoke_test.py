@@ -37,6 +37,7 @@ from app.platforms import PLATFORMS, detect_platform  # noqa: E402
 
 PER_PLATFORM = int(os.environ.get("SMOKE_PER_PLATFORM", "3"))
 MAX_MB = int(os.environ.get("SMOKE_MAX_MB", "300"))
+SKIP_CODES = {"playlist_not_supported", "too_large", "too_long", "live_not_supported"}
 
 
 def curated_urls() -> dict[str, list[str]]:
@@ -96,11 +97,18 @@ def run(platform_keys: list[str] | None = None, settings: Settings | None = None
     for key, name, _ in PLATFORMS:
         if platform_keys and key not in platform_keys:
             continue
-        urls = (curated.get(key, []) + [u for u in fallback.get(key, []) if u not in curated.get(key, [])])[:PER_PLATFORM]
+        candidates = (curated.get(key, []) + [u for u in fallback.get(key, []) if u not in curated.get(key, [])])[:PER_PLATFORM * 3]
         tests = []
-        for url in urls:
-            tests.append(check_one(url, extractor, jobs))
-            print(json.dumps(tests[-1], ensure_ascii=False))
+        for url in candidates:
+            if len(tests) >= PER_PLATFORM:
+                break
+            rec = check_one(url, extractor, jobs)
+            print(json.dumps(rec, ensure_ascii=False))
+            # A test link that is a profile/playlist, or bigger than the test size cap, says nothing
+            # about whether this platform's videos download: skip it and try the next link.
+            if rec.get("error") in SKIP_CODES:
+                continue
+            tests.append(rec)
         ok = sum(1 for t in tests if t["ok"])
         if not tests:
             status, note = "untested", "no public test link available"

@@ -155,7 +155,9 @@ def test_concurrency_queue_and_per_client_limit(make_client, tmp_path):
         assert wait_job(c, r.json()["job_id"], r.json()["token"])["state"] == "ready"
 
 
-def test_platform_status_defaults_to_untested(make_client):
+def test_platform_status_defaults_to_untested(make_client, monkeypatch, tmp_path):
+    from app import platforms
+    monkeypatch.setattr(platforms, "BUNDLED_STATUS", str(tmp_path / "none.json"))
     c = make_client()
     plats = c.get("/api/platforms").json()["platforms"]
     assert plats and all(p["status"] == "untested" for p in plats)
@@ -246,3 +248,17 @@ def test_silent_output_when_platform_offers_audio_is_a_failure(make_client):
     v = wait_job(c, job.id, job.token)
     assert v["state"] == "error" and v["error"]["code"] == "verification_failed"
     assert "audio_available_but_not_included" in v["error"]["detail"]
+
+
+def test_platform_status_falls_back_to_committed_results(make_client, monkeypatch, tmp_path):
+    import json
+
+    from app import platforms
+    bundled = tmp_path / "bundled.json"
+    bundled.write_text(json.dumps({"generated_at": "2026-12-10T12:13:42+00:00", "environment": "render",
+                                   "platforms": {"twitch": {"status": "verified", "passed": 2, "total": 2}}}))
+    monkeypatch.setattr(platforms, "BUNDLED_STATUS", str(bundled))
+    c = make_client()   # live file does not exist (fresh instance)
+    d = c.get("/api/platforms").json()
+    tw = next(p for p in d["platforms"] if p["key"] == "twitch")
+    assert d["generated_at"].startswith("2026-12-10") and tw["status"] == "verified" and tw["passed"] == 2

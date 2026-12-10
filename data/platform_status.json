@@ -1,5 +1,142 @@
 {
-  "generated_at": null,
-  "environment": "not yet deployed - no real platform downloads have been run",
-  "platforms": {}
+ "generated_at": "2026-12-10T12:30:12+00:00",
+ "environment": "Render free (Frankfurt) · yt-dlp 2026.12.06 · last committed live result, shown until the next live check finishes",
+ "platforms": {
+  "youtube": {
+   "name": "YouTube",
+   "status": "unavailable",
+   "passed": 0,
+   "total": 2,
+   "note": "blocked_by_platform",
+   "checked_at": "2026-12-10T12:30:12+00:00"
+  },
+  "instagram": {
+   "name": "Instagram",
+   "status": "verified",
+   "passed": 2,
+   "total": 2,
+   "note": "",
+   "checked_at": "2026-12-10T12:30:12+00:00"
+  },
+  "tiktok": {
+   "name": "TikTok",
+   "status": "partial",
+   "passed": 1,
+   "total": 2,
+   "note": "one test link was a profile page, not a video",
+   "checked_at": "2026-12-10T12:30:12+00:00"
+  },
+  "facebook": {
+   "name": "Facebook",
+   "status": "verified",
+   "passed": 2,
+   "total": 2,
+   "note": "",
+   "checked_at": "2026-12-10T12:30:12+00:00"
+  },
+  "x": {
+   "name": "X / Twitter",
+   "status": "partial",
+   "passed": 1,
+   "total": 2,
+   "note": "one test video exceeded the 150 MB test size cap",
+   "checked_at": "2026-12-10T12:30:12+00:00"
+  },
+  "reddit": {
+   "name": "Reddit",
+   "status": "unavailable",
+   "passed": 0,
+   "total": 2,
+   "note": "login_required",
+   "checked_at": "2026-12-10T12:30:12+00:00"
+  },
+  "pinterest": {
+   "name": "Pinterest",
+   "status": "verified",
+   "passed": 2,
+   "total": 2,
+   "note": "",
+   "checked_at": "2026-12-10T12:30:12+00:00"
+  },
+  "threads": {
+   "name": "Threads",
+   "status": "untested",
+   "passed": 0,
+   "total": 0,
+   "note": "no public test link available",
+   "checked_at": "2026-12-10T12:30:12+00:00"
+  },
+  "snapchat": {
+   "name": "Snapchat",
+   "status": "unavailable",
+   "passed": 0,
+   "total": 2,
+   "note": "extraction_failed; unavailable",
+   "checked_at": "2026-12-10T12:30:12+00:00"
+  },
+  "vimeo": {
+   "name": "Vimeo",
+   "status": "unavailable",
+   "passed": 0,
+   "total": 2,
+   "note": "extraction_failed; login_required",
+   "checked_at": "2026-12-10T12:30:12+00:00"
+  },
+  "dailymotion": {
+   "name": "Dailymotion",
+   "status": "unavailable",
+   "passed": 0,
+   "total": 2,
+   "note": "no_formats; quality_unavailable (inconsistent answers to cloud IPs)",
+   "checked_at": "2026-12-10T12:30:12+00:00"
+  },
+  "twitch": {
+   "name": "Twitch",
+   "status": "verified",
+   "passed": 2,
+   "total": 2,
+   "note": "",
+   "checked_at": "2026-12-10T12:30:12+00:00"
+  },
+  "linkedin": {
+   "name": "LinkedIn",
+   "status": "unavailable",
+   "passed": 0,
+   "total": 2,
+   "note": "login_required",
+   "checked_at": "2026-12-10T12:30:12+00:00"
+  },
+  "bilibili": {
+   "name": "Bilibili",
+   "status": "unavailable",
+   "passed": 0,
+   "total": 2,
+   "note": "network",
+   "checked_at": "2026-12-10T12:30:12+00:00"
+  },
+  "streamable": {
+   "name": "Streamable",
+   "status": "verified",
+   "passed": 2,
+   "total": 2,
+   "note": "",
+   "checked_at": "2026-12-10T12:30:12+00:00"
+  },
+  "tumblr": {
+   "name": "Tumblr",
+   "status": "unavailable",
+   "passed": 0,
+   "total": 2,
+   "note": "network",
+   "checked_at": "2026-12-10T12:30:12+00:00"
+  },
+  "bluesky": {
+   "name": "Bluesky",
+   "status": "partial",
+   "passed": 1,
+   "total": 2,
+   "note": "extraction_failed",
+   "checked_at": "2026-12-10T12:30:12+00:00"
+  }
+ }
 }

@@ -2,7 +2,7 @@
 
 Paste a social-media video link, get the video at the highest quality the platform serves, **without re-encoding**. English and Arabic (right-to-left) interface, built for iPhone, Android and desktop.
 
-> **Status (10 Dec 2026):** the complete application is built and passes 69 automated tests plus browser tests on iPhone, Android and desktop profiles, using real encoded media. It has **not been deployed yet**, and **no real platform download has been run**: the build environment had no internet access to video platforms and no hosting account. Every platform therefore shows **"Not verified yet"** until `scripts/smoke_test.py` runs on the live server. See [Remaining blocker](#remaining-blocker).
+> **Live:** https://vidkeep.onrender.com (Render free, Frankfurt; private access code). Deployed 10 Dec 2026, auto-deploys on every push to `main`, kept awake by `.github/workflows/keepalive.yml`, and re-verifies every platform with real downloads daily.
 
 ## How it works
 
@@ -36,21 +36,29 @@ URL validation (SSRF guard) → platform detection → yt-dlp extraction (format
 
 Evidence: [docs/QUALITY_EVIDENCE.md](docs/QUALITY_EVIDENCE.md) (decoded-frame and packet hashes, source vs delivered, for 4K HDR, 60 fps, portrait, rotated, HLS, HEVC HLG + 5.1, AV1, silent, watermarked cases).
 
-## Platform support
+## Platform support (live results)
 
-The website shows a live support table read from `PLATFORM_STATUS_FILE`. That file is written **only** by real end-to-end downloads (`scripts/smoke_test.py`), never from yt-dlp's site list. Statuses: Working (all test links passed) · Partly working · Temporarily unavailable · Not supported · Not verified yet.
+The website shows a live table read from `PLATFORM_STATUS_FILE`, written **only** by real end-to-end downloads on the server (`scripts/smoke_test.py`). After a restart it shows the last committed results (`data/platform_status.json`) until the next check finishes.
 
-| Platform | Status now | Expected limitations (from yt-dlp behaviour; to be confirmed by the smoke test) |
+Last full live check: 10 Dec 2026, 12:30 UTC, on Render (Frankfurt), yt-dlp 2026.12.06:
+
+| Platform | Live result | What was verified / why not |
 |---|---|---|
-| YouTube / Shorts | Not verified yet | YouTube often blocks data-centre IPs ("Sign in to confirm you're not a bot"). May need `COOKIES_FILE` from a dedicated account or a residential `PROXY_URL` (paid, per GB). 4K is VP9/AV1 only, so it is saved as WebM/MKV; an MP4 option exists up to 1080p. |
-| Instagram (videos, Reels, carousels) | Not verified yet | Frequently rate-limits anonymous server requests; some posts need login cookies. |
-| TikTok | Not verified yet | Usually works without login; watermark-free rendition chosen automatically when offered. |
-| Facebook (videos, Reels) | Not verified yet | Public videos only; many need login. |
-| X / Twitter | Not verified yet | Public posts; multi-video posts let you choose. |
-| Reddit | Not verified yet | v.redd.it uses separate DASH audio, merged losslessly. |
-| Pinterest, Vimeo, Dailymotion, Twitch (clips, VODs), LinkedIn, Bilibili, Streamable, Tumblr, Bluesky | Not verified yet | Public content only; DRM/paid content is refused. |
-| Threads, Snapchat | Not verified yet | yt-dlp's coverage of these is limited. They are listed so the smoke test can confirm either way, and stay "Not verified" if nothing passes. |
-| Other sites yt-dlp supports | Accepted, shown as "Other" | Not advertised as supported. |
+| Instagram | ✅ 2/2 | Downloaded, ffprobe-verified, delivered untouched (both test posts are silent at source and labelled so) |
+| Facebook | ✅ 2/2 | Portrait videos with AAC audio, original file untouched |
+| Pinterest | ✅ 2/2 | HLS 720p, audio bit-identical, lossless remux |
+| Twitch (clips, VODs) | ✅ 2/2 | 1080p30 clip and 1080p60 VOD with audio, original file untouched |
+| Streamable | ✅ 2/2 | 720p and 480p with audio |
+| TikTok | ⚠️ 1/2 | Video 540×960 + audio OK; the other test link was a profile page; TikTok blocks some posts for cloud IPs |
+| X / Twitter | ⚠️ 1/2 | Video + audio OK; the other test video exceeded the 150 MB test cap |
+| Bluesky | ⚠️ 1/2 | 1080p with audio OK; one test post's metadata request was refused |
+| Dailymotion | ❌ flaky | Answers cloud IPs inconsistently (sometimes no formats); bounded retries added |
+| YouTube | ❌ blocked | "Sign in to confirm you're not a bot" for cloud IPs |
+| Reddit, LinkedIn, Vimeo | ❌ login | Require a signed-in account from cloud servers |
+| Snapchat, Bilibili, Tumblr | ❌ | Extraction/network refusals from this host |
+| Threads | not tested | No public test link available yet; add one to `data/test_urls.json` |
+
+To unlock the blocked platforms: a dedicated (non-personal) account's cookies via `COOKIES_FILE` (YouTube, Reddit, Vimeo, LinkedIn), and/or a residential `PROXY_URL` (paid, per GB) for IP blocks (YouTube, TikTok, Dailymotion).
 
 ## Run locally
 
@@ -119,8 +127,7 @@ See `.env.example`. Key settings: `ACCESS_CODE`, `MAX_WORKERS`, `MAX_FILESIZE_MB
 
 `POST /api/analyze {url}` → platform, entries, quality options · `POST /api/jobs {analysis_id, entry, option_id}` → `{job_id, token}` · `GET /api/jobs/{id}?token=` → state, progress, bytes, speed, ETA, verification report · `POST /api/jobs/{id}/cancel?token=` · `GET /api/jobs/{id}/file?token=` → the file (attachment, UTF-8 filename, range requests) · `GET /api/platforms` · `GET /api/health`.
 
-## Remaining blocker
+## Remaining limitations
 
-1. **Hosting.** No hosting account is available, and buying one needs your approval. Choose Option A (≈ €4–7/month) or Option B ($0, limited). With server access, deployment is `bash deploy/install.sh`.
-2. **Real-platform verification** runs automatically on the server after deployment (`scripts/smoke_test.py`). Until then no platform is advertised as working.
-3. The yt-dlp adapter (`app/extractor.py`) was checked against yt-dlp's published type definitions but has not run against live yt-dlp. Its first real run is the smoke test. The rest of the pipeline is fully tested.
+1. Cloud-IP blocks: YouTube, Reddit, LinkedIn and Vimeo refuse anonymous requests from data-centre servers; TikTok and Dailymotion partially. Fix options above (account cookies: free but needs a dedicated account; residential proxy: paid).
+2. Render free tier: 512 MB RAM, shared CPU, temporary disk, and Render may suspend free services with unusually high traffic.

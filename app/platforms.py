@@ -55,26 +55,34 @@ def platform_from_extractor(extractor_key: str | None, fallback: dict) -> dict:
     return {"key": "other", "name": extractor_key}
 
 
+BUNDLED_STATUS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "platform_status.json")
+
+
 class StatusRegistry:
+    """Reads the live verification results. On hosts with temporary disks (Render free) the live
+    file disappears on every restart; until the next check finishes, the last results committed
+    to the repository (data/platform_status.json, dated) are shown instead of resetting to 'untested'."""
+
     def __init__(self, path: str):
         self.path = path
         self._lock = threading.Lock()
-        self._cache: tuple[float, dict] | None = None
+        self._cache: tuple[str, float, dict] | None = None
 
     def load(self) -> dict:
         with self._lock:
+            path = self.path if os.path.exists(self.path) else BUNDLED_STATUS
             try:
-                mtime = os.path.getmtime(self.path)
+                mtime = os.path.getmtime(path)
             except OSError:
                 return self._default()
-            if self._cache and self._cache[0] == mtime:
-                return self._cache[1]
+            if self._cache and self._cache[0] == path and self._cache[1] == mtime:
+                return self._cache[2]
             try:
-                with open(self.path, encoding="utf-8") as fh:
+                with open(path, encoding="utf-8") as fh:
                     data = json.load(fh)
             except (OSError, ValueError):
                 return self._default()
-            self._cache = (mtime, data)
+            self._cache = (path, mtime, data)
             return data
 
     def _default(self) -> dict:
@@ -97,8 +105,8 @@ class StatusRegistry:
                 "key": key,
                 "name": name,
                 "status": status,
-                "passed": sum(1 for t in p.get("tests", []) if t.get("ok")),
-                "total": len(p.get("tests", [])),
+                "passed": p.get("passed", sum(1 for t in p.get("tests", []) if t.get("ok"))),
+                "total": p.get("total", len(p.get("tests", []))),
                 "note": p.get("note", ""),
                 "checked_at": p.get("checked_at") or data.get("generated_at"),
             })

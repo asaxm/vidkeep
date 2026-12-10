@@ -22,7 +22,7 @@ from starlette.responses import FileResponse, JSONResponse, Response
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from . import media, netguard
+from . import diag, media, netguard
 from .config import Settings, settings as default_settings
 from .extractor import ExtractError, fetch_thumbnail
 from .formats import build_options
@@ -101,13 +101,16 @@ def summarize_entry(entry: dict, index: int) -> dict:
 def _smoke_loop(s: Settings, busy) -> None:
     """Keep the public support table honest: re-verify platforms with real downloads.
     Runs only while no visitor download is active (the free host has 512 MB of memory)."""
+    diag.smoke_set(stage="waiting", next_run_in_s=300)
     time.sleep(300)
     while True:
         try:
             from scripts.smoke_test import run
             run(settings=s, busy=busy)
-        except Exception:  # noqa: BLE001
+            diag.smoke_set(stage="done")
+        except Exception as exc:  # noqa: BLE001
             log.exception("platform verification run failed")
+            diag.smoke_set(stage="failed", error=type(exc).__name__)
         time.sleep(s.smoke_interval_h * 3600)
 
 
@@ -171,7 +174,8 @@ def create_app(s: Settings | None = None, extractor=None) -> Starlette:
         tools = media.tool_versions()
         ok = bool(tools.get("ffmpeg") and tools.get("ffprobe"))
         return JSONResponse({"ok": ok, "extractor": extractor.name, "extractor_version": extractor.version(),
-                             "ffmpeg": tools.get("ffmpeg"), "jobs": jobs.counts(), "demo": demo_mode},
+                             "ffmpeg": tools.get("ffmpeg"), "jobs": jobs.counts(), "demo": demo_mode,
+                             "diag": diag.snapshot()},
                             status_code=200 if ok else 503)
 
     async def config(request: Request):

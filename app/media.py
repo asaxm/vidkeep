@@ -296,13 +296,24 @@ def transcode_command(video: str, audio: str | None, out: str, audio_is_aac: boo
     return cmd
 
 
+def _sacrificial() -> None:
+    """In the ffmpeg child: if memory ever runs out, the kernel kills this conversion, not the web server
+    (one failed conversion instead of a restarted site). Raising one's own OOM score needs no privileges."""
+    try:
+        with open("/proc/self/oom_score_adj", "w", encoding="ascii") as fh:
+            fh.write("1000")
+    except OSError:
+        pass
+
+
 def transcode(video: str, audio: str | None, out: str, audio_is_aac: bool, duration: float | None,
               progress, cancelled, timeout: int) -> list[str]:
     """H.264 conversion with live progress. ``progress(fraction, speed)``; ``cancelled()`` aborts."""
     import time as _time
     cmd = transcode_command(video, audio, out, audio_is_aac)
     try:
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, text=True)
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, text=True,
+                                preexec_fn=_sacrificial if os.name == "posix" else None)
     except OSError as exc:
         raise MediaError("ffmpeg_missing") from exc
     start = _time.time()
@@ -320,6 +331,8 @@ def transcode(video: str, audio: str | None, out: str, audio_is_aac: bool, durat
     finally:
         if proc.poll() is None:
             proc.kill()
+    if proc.returncode == -9:
+        raise MediaError("convert_out_of_memory")
     if proc.returncode != 0 or not os.path.exists(out) or os.path.getsize(out) == 0:
         raise MediaError("convert_failed")
     return cmd

@@ -1,3 +1,5 @@
+import json
+import os
 import time
 
 from app.config import Settings
@@ -24,7 +26,10 @@ def test_index_and_security_headers(make_client):
     csp = r.headers["content-security-policy"]
     assert "script-src 'self'" in csp and "frame-ancestors 'none'" in csp
     assert r.headers["referrer-policy"] == "no-referrer"
-    assert c.get("/api/health").json()["ok"] is True
+    h = c.get("/api/health").json()
+    assert h["ok"] is True
+    assert h["diag"]["boot_at"] and h["diag"]["uptime_s"] >= 0 and "stage" in h["diag"]["smoke"]
+    assert "url" not in str(h["diag"]).lower()
 
 
 def test_invalid_and_blocked_links(make_client):
@@ -283,3 +288,21 @@ def test_smoke_runner_records_real_iphone_conversion(samples, tmp_path):
                urls={"instagram": ["https://www.instagram.com/reel/VKDEMOVP9/"]})
     conv = data["iphone_conversion"]
     assert conv["ok"] and conv["vcodec"] == "h264" and (conv["width"], conv["height"]) == (1920, 1080) and conv["audio"] == ["aac"]
+
+    # progress written before the conversion, and the conversion kept in every later write
+    with open(s.platform_status_file, encoding="utf-8") as fh:
+        saved = json.load(fh)
+    assert saved["platforms"]["instagram"]["status"] == "verified" and saved["iphone_conversion"]["ok"]
+    assert isinstance(conv["memory"], dict)
+
+
+def test_conversion_child_is_first_to_go_when_memory_runs_out(tmp_path):
+    import subprocess
+    import sys
+
+    from app import media
+    if not os.path.exists("/proc/self/oom_score_adj"):
+        return
+    out = subprocess.run([sys.executable, "-c", "print(open('/proc/self/oom_score_adj').read())"],
+                         capture_output=True, text=True, preexec_fn=media._sacrificial)
+    assert out.stdout.strip() == "1000"

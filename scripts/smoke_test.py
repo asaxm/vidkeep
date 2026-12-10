@@ -28,7 +28,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 os.environ.setdefault("VIDKEEP_NO_AUTOAPP", "1")
 
-from app import netguard  # noqa: E402
+from app import diag, netguard  # noqa: E402
 from app.config import Settings, settings as default_settings  # noqa: E402
 from app.extractor import ExtractError  # noqa: E402
 from app.formats import build_options  # noqa: E402
@@ -110,6 +110,7 @@ def run(platform_keys: list[str] | None = None, settings: Settings | None = None
             while busy and busy() and waited < 1800:   # never compete with a visitor's download
                 time.sleep(10)
                 waited += 10
+            diag.smoke_set(stage="checking", platform=key)
             rec = check_one(url, extractor, jobs)
             print(json.dumps(rec, ensure_ascii=False))
             # A test link that is a profile/playlist, or bigger than the test size cap, says nothing
@@ -117,11 +118,11 @@ def run(platform_keys: list[str] | None = None, settings: Settings | None = None
             if rec.get("error") in SKIP_CODES:
                 continue
             tests.append(rec)
+        convert_candidate = None
         if conversion is None:
-            for t in tests:
-                if t.get("ok") and t.get("_convert_option"):
-                    conversion = check_conversion(t["_url"], t["_convert_option"], t.get("_entry"), extractor, jobs)
-                    break
+            convert_candidate = next((t for t in tests if t.get("ok") and t.get("_convert_option")), None)
+            if convert_candidate:
+                convert_candidate = (convert_candidate["_url"], convert_candidate["_convert_option"], convert_candidate.get("_entry"))
         for t in tests:
             for k in ("_url", "_convert_option", "_entry"):
                 t.pop(k, None)
@@ -138,7 +139,11 @@ def run(platform_keys: list[str] | None = None, settings: Settings | None = None
             status, note = "unavailable", "; ".join(sorted({t.get("error") or "" for t in tests}))
         result_platforms[key] = {"name": name, "status": status, "note": note, "tests": tests,
                                  "checked_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}
-        _write(status_path, result_platforms, extractor, started, final=False)  # progress is visible while running
+        _write(status_path, result_platforms, extractor, started, final=False, conversion=conversion)  # progress is visible while running
+        if convert_candidate:
+            # Platform results are already saved above, so a slow conversion never hides them.
+            conversion = check_conversion(*convert_candidate, extractor, jobs)
+            _write(status_path, result_platforms, extractor, started, final=False, conversion=conversion)
     jobs.shutdown()
     shutil.rmtree(work, ignore_errors=True)
     return _write(status_path, result_platforms, extractor, started, final=True, conversion=conversion)
@@ -157,8 +162,10 @@ def check_conversion(url: str, option_id: str, entry: tuple | None, extractor, j
         t0 = time.time()
         job = jobs.submit(url=url, option_id=option_id, entry_index=idx, entry_id=eid, option=opt, title="conversion check",
                           platform=detect_platform(url), client="smoke-convert")
+        diag.smoke_set(stage="iphone_conversion")
         while job.state not in ("ready", "error", "cancelled") and time.time() - t0 < 1800:
-            time.sleep(2)
+            diag.smoke_set(job_state=job.state, progress=round(job.progress or 0, 3), elapsed_s=round(time.time() - t0))
+            time.sleep(5)
         rec["total_seconds"] = round(time.time() - t0, 1)
         if job.state != "ready":
             rec["error"] = job.error_code or job.state
@@ -169,6 +176,7 @@ def check_conversion(url: str, option_id: str, entry: tuple | None, extractor, j
                    audio=[a["codec"] for a in job.report["output"]["audio"]], size=job.size)
     except Exception as exc:  # noqa: BLE001
         rec["error"] = f"{type(exc).__name__}"
+    rec["memory"] = diag.memory()
     return rec
 
 

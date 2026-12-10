@@ -221,3 +221,10 @@ def test_report_json_is_serialisable(make_client):
     c = make_client()
     _, _, v, _ = run_download(c, "https://www.instagram.com/reel/VKDEMOREEL/")
     json.dumps(v)
+
+
+def test_filename_uses_measured_resolution(make_client, tmp_path):
+    """TikTok-style: platform lists 1080x1920 but serves another size -> name reflects the real file."""
+    c = make_client()
+    a, e, v, j = run_download(c, "https://x.com/vidkeep/status/1000000000000000001")
+    assert v["file"]["filename"].endswith("(1080p).mp4")

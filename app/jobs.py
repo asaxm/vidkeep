@@ -343,7 +343,9 @@ class JobManager:
         w, h = job.option.get("width"), job.option.get("height")
         if w and h and ow and {ow, oh} != {w, h}:
             notes.append(f"platform listed this rendition as {w}x{h}; the file it actually served is {ow}x{oh} (delivered unchanged)")
-        label = job.option.get("label")
+        # Name the file after what was actually delivered (measured), not the platform's listing.
+        from .formats import quality_label
+        label = quality_label(ow, oh) if ow and oh else job.option.get("label")
         filename = safe_filename(job.title, label, container)
         size = os.path.getsize(out)
         report = {

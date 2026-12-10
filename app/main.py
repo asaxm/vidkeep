@@ -220,7 +220,10 @@ def create_app(s: Settings | None = None, extractor=None) -> Starlette:
         ok = bool(tools.get("ffmpeg") and tools.get("ffprobe"))
         return JSONResponse({"ok": ok, "extractor": extractor.name, "extractor_version": extractor.version(),
                              "ffmpeg": tools.get("ffmpeg"), "jobs": jobs.counts(), "demo": demo_mode,
-                             "diag": diag.snapshot()},
+                             "diag": diag.snapshot(),
+                             # which access gate is active (a fingerprint of the stored hash - reveals nothing)
+                             "gate": ("hash:" + hashlib.sha256(s.access_code_hash.encode()).hexdigest()[:10]) if s.access_code_hash
+                                     else ("env" if s.access_code else "open")},
                             status_code=200 if ok else 503)
 
     async def config(request: Request):

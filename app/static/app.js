@@ -18,6 +18,7 @@
       note_webm: "Best quality here is only available as VP9/AV1 + Opus, saved as WebM without conversion. It plays in browsers, Android and VLC; iPhone Photos can't open WebM — pick an “MP4 · plays everywhere” option if you need that.",
       note_mkv: "These streams can't be stored in MP4 without converting them, so the file is saved as MKV (plays in VLC and most desktop players, not in iPhone Photos).",
       note_wm: "The platform only offers a watermarked version of this video.",
+      note_ios: "Selected the best version that plays on iPhone. {q} is also available above, but only in VP9, which iPhone Photos can't play (it plays on Android, PC and in VLC).",
       note_codec: "This quality only exists in VP9/AV1, which iPhone Photos may not play. Choose an option marked “MP4 · plays everywhere” if you need it on iPhone.",
       st_queued: "Waiting in line…", st_queued_pos: "Waiting in line (position {n})…", st_preparing: "Getting fresh links from the platform…",
       st_downloading: "Downloading original streams…", st_retrying: "Link expired — refreshing and retrying…",
@@ -89,6 +90,7 @@
       note_webm: "أعلى جودة هنا متاحة فقط بترميز VP9/AV1 مع Opus، وتُحفظ بصيغة WebM دون تحويل. تعمل في المتصفحات وأندرويد وVLC؛ تطبيق الصور في الآيفون لا يفتح WebM — اختر خيار «MP4 · يعمل في كل مكان» إن احتجت ذلك.",
       note_mkv: "لا يمكن حفظ هذه المسارات في MP4 دون تحويلها، لذا يُحفظ الملف بصيغة MKV (يعمل في VLC ومعظم مشغلات الكمبيوتر، وليس في صور الآيفون).",
       note_wm: "المنصة لا توفر سوى نسخة بعلامة مائية من هذا الفيديو.",
+      note_ios: "اخترنا أفضل نسخة تعمل على الآيفون. الجودة {q} متاحة أيضًا في الأعلى لكن بترميز VP9 الذي لا يشغّله تطبيق الصور في الآيفون (تعمل على أندرويد والكمبيوتر وVLC).",
       note_codec: "هذه الجودة متاحة فقط بترميز VP9/AV1 وقد لا يشغّلها تطبيق الصور في الآيفون. اختر خيارًا مكتوبًا عليه «MP4 · يعمل في كل مكان» إن احتجته على الآيفون.",
       st_queued: "في قائمة الانتظار…", st_queued_pos: "في قائمة الانتظار (الترتيب {n})…", st_preparing: "جارٍ جلب روابط حديثة من المنصة…",
       st_downloading: "جارٍ تنزيل المسارات الأصلية…", st_retrying: "انتهت صلاحية الرابط — جارٍ التحديث وإعادة المحاولة…",
@@ -310,7 +312,14 @@
       img.src = `/api/thumb/${analysis.analysis_id}/${e.index}`;
     } else { img.hidden = true; img.removeAttribute("src"); $("thumb-fallback").hidden = false; }
     // options
-    if (!selected || ![...e.options, ...e.more_options].some((o) => o.id === selected)) selected = e.default_option_id;
+    if (!selected || ![...e.options, ...e.more_options].some((o) => o.id === selected)) {
+      selected = e.default_option_id;
+      // iPhone/iPad cannot play VP9/AV1/MKV/WebM: start on the best version that plays there.
+      const def = e.options.find((o) => o.id === selected);
+      const ok = e.options.find((o) => o.plays_everywhere);
+      e._iosSwitched = false;
+      if (isIOS && def && !def.plays_everywhere && ok) { selected = ok.id; e._iosSwitched = def.label; }
+    }
     fillOptions($("quality-list"), e.options, e);
     $("more").hidden = !e.more_options.length;
     fillOptions($("more-list"), e.more_options, e);
@@ -342,7 +351,8 @@
       if (o.id === entry.default_option_id) add(t("best"), "best");
       if (o.fps && o.fps > 31) add(`${Math.round(o.fps)}fps`);
       if (o.hdr) add(o.dynamic_range && o.dynamic_range !== "SDR" ? o.dynamic_range : "HDR", "hdr");
-      if (o.compat) add(t("compat"), "compat");
+      const bestPlays = (entry.options[0] || {}).plays_everywhere;
+      if (o.compat || (o.plays_everywhere && !bestPlays)) add(t("compat"), "compat");
       node.querySelector(".option-sub").textContent = optionSub(o);
       container.append(node);
     }
@@ -364,6 +374,7 @@
     else if (o.container === "webm") { cn.hidden = false; cn.textContent = t("note_webm"); }
     else if (o.container === "mkv") { cn.hidden = false; cn.textContent = t("note_mkv"); }
     else if (o.vcodec && !o.plays_everywhere) { cn.hidden = false; cn.textContent = t("note_codec"); }
+    if (e._iosSwitched && o.plays_everywhere) { cn.hidden = false; cn.textContent = t("note_ios", { q: e._iosSwitched }); }
     if (e.silent) { an.hidden = false; an.textContent = t("silent_badge"); }
     else if (o.has_audio == null) { an.hidden = false; an.textContent = t("audio_unknown_note"); }
   }

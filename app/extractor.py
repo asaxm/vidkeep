@@ -209,7 +209,12 @@ class YtDlpExtractor:
             try:
                 with yt_dlp.YoutubeDL(self._params(tmp, logger)) as ydl:
                     info = ydl.extract_info(url, download=False)
-                    return ydl.sanitize_info(info)
+                    clean = ydl.sanitize_info(info)
+                try:
+                    enrich_unknown_formats(clean, tmp)
+                except Exception:  # noqa: BLE001 - enrichment is best effort
+                    pass
+                return clean
             except Exception as exc:  # noqa: BLE001 - every failure becomes a coded error
                 self._raise(exc, logger)
         raise ExtractError("extraction_failed")
@@ -298,6 +303,82 @@ class YtDlpExtractor:
                 raise ExtractError("cancelled") from exc
             self._raise(exc, logger)
         raise ExtractError("download_failed")
+
+
+_CODEC_TAGS = {"h264": "avc1", "hevc": "hvc1", "vp9": "vp09", "av1": "av01", "vp8": "vp8",
+               "aac": "mp4a.40.2", "opus": "opus", "mp3": "mp3", "ac3": "ac-3", "eac3": "ec-3", "vorbis": "vorbis"}
+
+
+def probe_head(url: str, headers: dict | None, workdir: str, max_bytes: int = 512 * 1024) -> dict | None:
+    """Read only the first bytes of a progressive file (moov/header is at the start) and ffprobe them,
+    to learn the real resolution and codecs of formats the platform lists without metadata.
+    Goes through requests (covered by the network guard); FFmpeg only ever reads the local file."""
+    import tempfile
+
+    if not url.lower().startswith(("https://", "http://")):
+        return None
+    h = {k: v for k, v in (headers or {}).items() if k.lower() not in ("range", "accept-encoding")}
+    h["Range"] = f"bytes=0-{max_bytes - 1}"
+    try:
+        with requests.get(url, headers=h, stream=True, timeout=(5, 10)) as r:
+            if r.status_code not in (200, 206):
+                return None
+            with tempfile.NamedTemporaryFile(dir=workdir, suffix=".head", delete=False) as fh:
+                path = fh.name
+                got = 0
+                for chunk in r.iter_content(64 * 1024):
+                    fh.write(chunk)
+                    got += len(chunk)
+                    if got >= max_bytes:
+                        break
+    except requests.RequestException:
+        return None
+    try:
+        return probe_file_fields(path)
+    finally:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+
+def probe_file_fields(path: str) -> dict | None:
+    from . import media
+    try:
+        s = media.summarize(media.probe(path, timeout=20))
+    except media.MediaError:
+        return None
+    v = s.get("video")
+    if not v or not v.get("width"):
+        return None
+    out = {"width": v["display_width"], "height": v["display_height"],
+           "vcodec": _CODEC_TAGS.get(v["codec"], v["codec"]), "_probed": True}
+    out["acodec"] = _CODEC_TAGS.get(s["audio"][0]["codec"], s["audio"][0]["codec"]) if s["audio"] else "none"
+    return out
+
+
+def enrich_unknown_formats(info: dict, workdir: str, limit: int = 6) -> None:
+    """Fill in width/height/codecs for progressive formats the extractor left blank (seen live:
+    Instagram lists its H.264 files with no resolution or codec)."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from .formats import is_audio_only, usable
+    entries = info.get("entries") if info.get("_type") in ("playlist", "multi_video") else [info]
+    todo = []
+    for e in entries or []:
+        for f in (e or {}).get("formats") or []:
+            proto = str(f.get("protocol") or "https")
+            if (usable(f) and not is_audio_only(f) and proto in ("http", "https") and f.get("url")
+                    and (not f.get("width") or not f.get("vcodec") or f.get("vcodec") == "none" and not f.get("acodec"))):
+                todo.append(f)
+    todo = todo[:limit]
+    if not todo:
+        return
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(lambda f: probe_head(f["url"], f.get("http_headers"), workdir), todo))
+    for f, res in zip(todo, results, strict=True):
+        if res:
+            f.update({k: v for k, v in res.items() if v is not None})
 
 
 def fetch_thumbnail(url: str, max_bytes: int = 5 * 1024 * 1024) -> tuple[bytes, str]:

@@ -241,3 +241,21 @@ def test_vp9_with_aac_is_remuxed_losslessly_into_mp4(tmp_path, samples):
     assert frame_md5(out, "v") == frame_md5(v, "v") and frame_md5(out, "a") == frame_md5(a, "a")
     vs = media.summarize(media.probe(v))
     assert media.compare_streams(v, vs, out, "v") == "identical"
+
+
+def test_unlabelled_progressive_is_measured_and_iphone_option_offered(make_client, samples, tmp_path):
+    c = make_client()
+    a = c.post("/api/analyze", json={"url": "https://www.instagram.com/reel/VKDEMOVP9/"}).json()
+    opts = a["entries"][0]["options"]
+    best = opts[0]
+    assert best["vcodec"] == "vp9" and best["container"] == "mp4" and not best["plays_everywhere"]   # highest quality first
+    ios = next(o for o in opts if o["plays_everywhere"])
+    assert (ios["width"], ios["height"], ios["vcodec"]) == (640, 360, "h264")                     # measured, not guessed
+    _, _, v, j = run_download(c, "https://www.instagram.com/reel/VKDEMOVP9/", option_id=ios["id"])
+    assert v["state"] == "ready" and v["file"]["container"] == "mp4"
+
+
+def test_probe_file_fields_reads_real_values(samples):
+    from app.extractor import probe_file_fields
+    r = probe_file_fields(src(samples, "yt_360p_progressive.mp4"))
+    assert r["width"] == 640 and r["height"] == 360 and r["vcodec"] == "avc1" and r["acodec"].startswith("mp4a")

@@ -148,6 +148,16 @@ def main(out: str) -> None:
             {**catalog["https://www.pinterest.com/pin/9000000000001/"]["info"], "id": "c2", "title": "Carousel video 2", "extractor_key": "Instagram"},
         ]}}
 
+    # --- Instagram as served to cloud servers (seen live): 1080p only as VP9 DASH (+ AAC audio),
+    #     H.264 only as a progressive file that is listed without resolution or codecs.
+    catalog["https://www.instagram.com/reel/VKDEMOVP9/"] = {"info": {
+        "id": "VKDEMOVP9", "title": "Demo — Instagram VP9 1080p + unlabelled H.264", "duration": 3, "extractor_key": "Instagram",
+        "thumbnail": None, "formats": [
+            {"format_id": "dash-1080v", "ext": "mp4", "width": 1920, "height": 1080, "vcodec": "vp09.00.40.08", "acodec": "none", "tbr": 3000, "protocol": "https", "_path": "yt_1080p60_vp9.webm"},
+            {"format_id": "dash-a", "ext": "m4a", "vcodec": None, "acodec": "mp4a.40.2", "abr": 128, "protocol": "https", "_path": "yt_audio_aac.m4a"},
+            {"format_id": "1", "ext": "mp4", "vcodec": None, "acodec": None, "protocol": "https", "_path": "yt_360p_progressive.mp4", "_unlabelled": True},
+        ]}}
+
     # --- Error cases
     catalog["https://www.youtube.com/watch?v=vkprivate00"] = {"error": "private"}
     catalog["https://www.facebook.com/watch/?v=1000000000000001"] = {"error": "unavailable"}

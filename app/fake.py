@@ -40,7 +40,15 @@ class FakeExtractor:
         return item
 
     def extract(self, url: str) -> dict:
+        from .extractor import probe_file_fields
         info = copy.deepcopy(self._lookup(url)["info"])
+        # mirror YtDlpExtractor.enrich_unknown_formats with the local sample files
+        for e in (info.get("entries") or [info]):
+            for f in e.get("formats") or []:
+                if f.get("_path") and not f.get("width") and f.get("vcodec") is None and f.get("_unlabelled"):
+                    res = probe_file_fields(os.path.join(self.base, f["_path"]))
+                    if res:
+                        f.update(res)
         return info
 
     def download(self, url, option_id, entry_index, entry_id, workdir, progress, cancelled, limits) -> dict:

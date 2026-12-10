@@ -230,3 +230,19 @@ def test_flaky_extraction_is_retried_then_succeeds(monkeypatch):
         obj.extract("https://example.com/v")
     except ex.ExtractError as e:
         assert e.code == "private"                             # permanent errors are not retried
+
+
+def test_silent_output_when_platform_offers_audio_is_a_failure(make_client):
+    """Choosing a video-only rendition while an audio stream exists must never be reported as success."""
+    c = make_client()
+    a = analyze(c, "https://www.instagram.com/reel/VKDEMOREEL/").json()
+    r = c.post("/api/jobs", json={"analysis_id": a["analysis_id"], "entry": 0, "option_id": "dash-1080v+dash-audio"})
+    assert r.status_code == 202
+    # forge a video-only job through the manager to simulate the old bug
+    mgr = c.app.state.jobs
+    opt = dict(a["entries"][0]["options"][0], id="dash-720v", audio_format_id=None, has_audio=False)
+    job = mgr.submit(url="https://www.instagram.com/reel/VKDEMOREEL/", option_id="dash-720v", entry_index=None, entry_id=None,
+                     option=opt, title="t", platform={"key": "instagram"}, client="t2")
+    v = wait_job(c, job.id, job.token)
+    assert v["state"] == "error" and v["error"]["code"] == "verification_failed"
+    assert "audio_available_but_not_included" in v["error"]["detail"]

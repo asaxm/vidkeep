@@ -108,19 +108,32 @@ def usable(f: dict) -> bool:
     return True
 
 
+AUDIO_EXTS = {"m4a", "mp3", "aac", "opus", "ogg", "oga", "weba", "wav", "flac"}
+
+
 def is_audio_only(f: dict) -> bool:
-    if f.get("vcodec") == "none" or f.get("video_ext") == "none":
-        return f.get("acodec") != "none"
-    return f.get("resolution") == "audio only"
+    vc, ac = f.get("vcodec"), f.get("acodec")
+    if vc == "none":
+        return ac != "none"
+    if f.get("resolution") == "audio only":
+        return True
+    # Some extractors (seen live: Instagram DASH audio) leave vcodec unknown on audio-only streams.
+    # No picture dimensions + an audio codec/bitrate/extension means it is an audio stream.
+    if vc is None and not f.get("width") and not f.get("height"):
+        if (ac and ac != "none") or f.get("abr") or str(f.get("ext") or "").lower() in AUDIO_EXTS:
+            return True
+        fid = str(f.get("format_id") or "").lower()
+        return fid.endswith(("ad", "-audio", "_audio")) or "audio" in fid.split("-")
+    return False
 
 
 def has_audio(f: dict) -> bool | None:
     ac = f.get("acodec")
-    if ac == "none" or f.get("audio_ext") == "none":
+    if ac == "none":
         return False
     if ac:
         return True
-    return None
+    return None  # unknown: ffprobe decides after download
 
 
 def is_watermarked(f: dict) -> bool:

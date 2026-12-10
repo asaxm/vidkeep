@@ -252,7 +252,10 @@ def verify(out: dict, option: dict, src_video: dict, src_audio: dict | None, exp
         if ov["codec"] != sv["codec"]:
             issues.append("codec_changed")
         if sv.get("fps") and ov.get("fps") and abs(sv["fps"] - ov["fps"]) > max(0.05, sv["fps"] * 0.002):
-            issues.append("frame_rate_changed")
+            # Stream copy cannot change timing, but MPEG-TS sources often report a different
+            # *average* rate than the same packets in MP4. Only fail if the nominal rate differs too.
+            if sv.get("r_frame_rate") != ov.get("r_frame_rate") and abs(sv["fps"] - ov["fps"]) > sv["fps"] * 0.02:
+                issues.append("frame_rate_changed")
         for k in ("pix_fmt", "color_transfer", "color_primaries", "color_space"):
             if sv.get(k) and ov.get(k) != sv.get(k):
                 issues.append(f"{k}_changed")
@@ -260,9 +263,9 @@ def verify(out: dict, option: dict, src_video: dict, src_audio: dict | None, exp
             issues.append("orientation_changed")
         if sv.get("dolby_vision") and not ov.get("dolby_vision"):
             issues.append("dolby_vision_lost")
-    w, h = option.get("width"), option.get("height")
-    if w and h and {ov["width"], ov["height"]} != {w, h} and {ov["display_width"], ov["display_height"]} != {w, h}:
-        issues.append("resolution_differs_from_selected")
+    # Note: the platform's *reported* size for a rendition is sometimes wrong (seen live on TikTok).
+    # The guarantee that matters is source == output (checked above); a differing report is
+    # recorded by the caller as a note, not treated as a failure.
     if option.get("has_audio") is True and not out.get("audio"):
         issues.append("audio_missing")
     if src_audio and src_audio.get("audio") and not out.get("audio"):

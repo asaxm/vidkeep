@@ -209,7 +209,7 @@ def test_verification_blocks_wrong_output(tmp_path, samples):
     vs = media.summarize(media.probe(src(samples, "yt_1080p60_h264.mp4")))
     other = media.summarize(media.probe(src(samples, "reel_720x1280.mp4")))
     issues = media.verify(other, {"width": 1920, "height": 1080, "has_audio": True}, vs, None, 3)
-    assert "resolution_changed" in issues and "resolution_differs_from_selected" in issues and "audio_missing" in issues
+    assert "resolution_changed" in issues and "audio_missing" in issues
 
 
 def test_report_json_is_serialisable(make_client):

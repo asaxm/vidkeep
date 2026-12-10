@@ -327,12 +327,22 @@ class JobManager:
             }
             if "different" in lossless.values():
                 issues.append("stream_data_changed")
+        if not osum.get("audio"):
+            from .formats import is_audio_only, usable
+            fmts = (result.get("entry") or {}).get("formats") or []
+            if any(usable(f) and is_audio_only(f) for f in fmts):
+                issues.append("audio_available_but_not_included")
         if issues:
             raise ExtractError("verification_failed", False, ",".join(issues))
         for p in (vpath, apath):
             if p and os.path.exists(p) and p != out:
                 os.remove(p)
         silent = not osum.get("audio")
+        notes = []
+        ow, oh = (osum["video"] or {}).get("display_width"), (osum["video"] or {}).get("display_height")
+        w, h = job.option.get("width"), job.option.get("height")
+        if w and h and ow and {ow, oh} != {w, h}:
+            notes.append(f"platform listed this rendition as {w}x{h}; the file it actually served is {ow}x{oh} (delivered unchanged)")
         label = job.option.get("label")
         filename = safe_filename(job.title, label, container)
         size = os.path.getsize(out)
@@ -347,6 +357,7 @@ class JobManager:
             "container_note": None if container == "mp4" else container,
             "source_format_ids": {"video": job.option.get("video_format_id"), "audio": job.option.get("audio_format_id")},
             "verified": True,
+            "notes": notes,
         }
         self._set(job, state="ready", progress=1.0, file_path=out, filename=filename, container=container,
                   content_type=MIME.get(container, "application/octet-stream"), size=size, report=report,

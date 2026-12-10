@@ -68,3 +68,16 @@ def test_find_formats_with_plus_in_id():
     v, a = find_formats(info, "hls+1+a")
     assert v["format_id"] == "hls+1" and a["format_id"] == "a"
     assert find_formats(info, "missing") == (None, None)
+
+
+def test_instagram_style_audio_with_unknown_vcodec_is_paired():
+    """Seen live on Render: Instagram DASH audio has vcodec=None, which once produced silent files."""
+    info = {"formats": [
+        f("dash-1v", width=720, height=1280, fps=30, vcodec="avc1.4d401f", acodec="none", tbr=1500),
+        f("dash-1ad", vcodec=None, acodec="mp4a.40.5", ext="m4a", abr=96),
+        f("dash-2ad", vcodec=None, acodec=None, ext="mp4", tbr=64),
+    ]}
+    r = build_options(info)
+    assert r["default_option_id"] == "dash-1v+dash-1ad"
+    assert r["options"][0]["has_audio"] is True and not r["silent"]
+    assert all(o["width"] for o in r["options"])          # audio streams never listed as "video"

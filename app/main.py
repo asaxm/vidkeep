@@ -19,7 +19,7 @@ from starlette.applications import Starlette
 from starlette.middleware import Middleware
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
-from starlette.responses import FileResponse, JSONResponse, Response
+from starlette.responses import HTMLResponse, FileResponse, JSONResponse, Response
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
@@ -169,8 +169,27 @@ def create_app(s: Settings | None = None, extractor=None) -> Starlette:
             return {}
 
     # ------------------------------------------------------------------ routes
+    # Asset URLs carry a content hash, so a phone never runs yesterday's script after a deploy.
+    def _versioned_index() -> str:
+        import hashlib
+        import re
+        with open(os.path.join(STATIC, "index.html"), encoding="utf-8") as fh:
+            html = fh.read()
+
+        def stamp(m):
+            path = os.path.join(STATIC, m.group(2))
+            try:
+                with open(path, "rb") as fh:
+                    digest = hashlib.sha256(fh.read()).hexdigest()[:10]
+            except OSError:
+                return m.group(0)
+            return f'{m.group(1)}/static/{m.group(2)}?v={digest}"'
+        return re.sub(r'((?:src|href)=")/static/([\w./-]+\.(?:js|css))"', stamp, html)
+
+    index_html = _versioned_index()
+
     async def index(request: Request):
-        return FileResponse(os.path.join(STATIC, "index.html"), headers={"Cache-Control": "no-cache"})
+        return HTMLResponse(index_html, headers={"Cache-Control": "no-cache"})
 
     async def health(request: Request):
         tools = media.tool_versions()
@@ -362,6 +381,9 @@ def create_app(s: Settings | None = None, extractor=None) -> Starlette:
             resp.headers.setdefault("Content-Security-Policy",
                                     "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self'; "
                                     "script-src 'self'; connect-src 'self' blob:; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+            if request.url.path.startswith("/static/"):
+                resp.headers["Cache-Control"] = ("public, max-age=31536000, immutable" if "v=" in request.url.query
+                                                 else "no-cache")
             resp.headers.setdefault("Referrer-Policy", "no-referrer")
             resp.headers.setdefault("X-Frame-Options", "DENY")
             resp.headers.setdefault("X-Content-Type-Options", "nosniff")

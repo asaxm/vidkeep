@@ -51,7 +51,10 @@ def full_flow(p, device_name, lang, url, tag, choose=None):
     selected = page.locator('input[name="quality"]:checked').get_attribute("value")
     page.click("#download")
     expect(page.locator("#job")).to_be_visible()
-    page.wait_for_function("document.querySelector('#bar-fill').style.width !== '0%'", timeout=20000)
+    for _ in range(200):  # polled from Python: the site's CSP rightly forbids the eval wait_for_function needs
+        if page.locator("#bar-fill").evaluate("el => el.style.width") not in ("", "0%") or page.is_visible("#done"):
+            break
+        page.wait_for_timeout(100)
     page.screenshot(path=f"{OUT}/{tag}-3-progress.png", full_page=True)
     expect(page.locator("#done")).to_be_visible(timeout=60000)
     page.click("#done details.tech summary")

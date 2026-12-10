@@ -30,6 +30,9 @@ with sync_playwright() as p:
     page.wait_for_selector("#result:not([hidden])", timeout=30000)
     sel = page.evaluate("document.querySelector('input[name=quality]:checked').value")
     print("selected:", sel)
+    if os.environ.get("PICK_ORIGINAL") and sel.endswith("~h264"):
+        page.check(f"input[name=quality][value='{sel[:-5]}']", force=True)
+        print("picked original:", sel[:-5])
     page.wait_for_timeout(800)
     print("note:", page.inner_text("#compat-note"))
     page.click("#download")
@@ -45,6 +48,10 @@ with sync_playwright() as p:
         page.wait_for_timeout(100)
     print("done visible:", page.is_visible("#done"))
     print("file:", page.inner_text("#done-file"), "|", page.inner_text("#done-meta"))
+    if page.is_visible("#ios-warn"):
+        print("warn:", page.inner_text("#ios-warn"))
+    if page.is_visible("#orig-wrap"):
+        print("original link:", page.inner_text("#orig-wrap"))
     page.click("details.tech summary")
     print("tech:", page.inner_text("#tech-list").replace("\n", " | "))
     page.screenshot(path=f"{OUT}/done.png", full_page=True)

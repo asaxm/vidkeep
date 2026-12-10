@@ -21,6 +21,8 @@
       note_convert: "This platform only provides this quality in VP9, which iPhone can't play, so the server converts it to H.264 at very high quality (same resolution, frame rate and length; audio kept as is). Your device can't do this conversion itself, so our free server does it, which is slow: it can take 30 minutes or more.",
       note_convert_device: "This platform only provides this quality in VP9, which iPhone Photos can't play. After the download, your phone converts it to H.264 itself — usually in seconds — at very high quality: same resolution, frame rate and length, sound unchanged.",
       st_fetching: "Getting the original file…", st_device: "Converting on your device (H.264, high quality)…", st_device_check: "Checking the converted file…",
+      ios_unplayable: "This file is {c}, which iPhone can't play (you'd only hear the sound). Your device couldn't convert it, so choose a quality marked “plays on iPhone”, or the “iPhone · converted” option.",
+      orig_link: "Original file ({c}, won't play in iPhone Photos)",
       device_fallback: "Your device couldn't convert this video, so the server is converting it instead. This is slow on our free server (30 minutes or more); you can also cancel and choose a quality that already plays on iPhone.",
       proc_device: "Converted on your device to H.264 ({b} Mb/s, device encoder) in {s} s; audio copied unchanged",
       note_ios: "Selected the best version that plays on iPhone. {q} is also available above, but only in VP9, which iPhone Photos can't play (it plays on Android, PC and in VLC).",
@@ -100,6 +102,8 @@
       note_convert: "المنصة توفر هذه الجودة بترميز VP9 فقط ولا يشغّله الآيفون، لذا يحوّلها الخادم إلى H.264 بجودة عالية جدًا (نفس الدقة ومعدل الإطارات والمدة، والصوت كما هو). جهازك لا يدعم هذا التحويل، لذا يقوم به خادمنا المجاني وهو بطيء: قد يستغرق 30 دقيقة أو أكثر.",
       note_convert_device: "المنصة توفر هذه الجودة بترميز VP9 فقط ولا يفتحه تطبيق الصور في الآيفون. بعد التنزيل يحوّلها جهازك بنفسه إلى H.264 — عادةً خلال ثوانٍ — بجودة عالية جدًا: نفس الدقة ومعدل الإطارات والمدة، والصوت كما هو.",
       st_fetching: "جارٍ جلب الملف الأصلي…", st_device: "جارٍ التحويل على جهازك (H.264 بجودة عالية)…", st_device_check: "جارٍ فحص الملف المحوَّل…",
+      ios_unplayable: "هذا الملف بترميز {c} ولا يشغّله الآيفون (ستسمع الصوت فقط). تعذّر على جهازك تحويله، لذا اختر جودة مكتوب عليها «يعمل على الآيفون» أو خيار «الآيفون · محوَّل».",
+      orig_link: "الملف الأصلي ({c}، لا يعمل في تطبيق الصور)",
       device_fallback: "تعذّر على جهازك تحويل هذا الفيديو، لذا يحوّله الخادم بدلًا من ذلك. التحويل على خادمنا المجاني بطيء (30 دقيقة أو أكثر)، ويمكنك الإلغاء واختيار جودة تعمل على الآيفون مباشرة.",
       proc_device: "حُوِّل على جهازك إلى H.264 ‏({b} ميغابت/ث، بمرمّز الجهاز) خلال {s} ث، والصوت منسوخ كما هو",
       note_ios: "اخترنا أفضل نسخة تعمل على الآيفون. الجودة {q} متاحة أيضًا في الأعلى لكن بترميز VP9 الذي لا يشغّله تطبيق الصور في الآيفون (تعمل على أندرويد والكمبيوتر وVLC).",
@@ -469,7 +473,7 @@
     }
     $("job-stats").textContent = stats.join(" · ");
     $("cancel").hidden = !active;
-    if (v.state === "ready") return job && job.device ? deviceConvert(v) : renderDone(v);
+    if (v.state === "ready") return job && job.device ? deviceConvert(v) : iphoneGuard(v);
     if (v.state === "error" || v.state === "cancelled" || v.state === "expired") {
       $("job").hidden = true;
       const code = v.state === "error" ? v.error.code : v.state;
@@ -481,6 +485,17 @@
   }
 
   function renderDone(v, localUrl) {
+    const origVid = !localUrl && unplayableCodec(v);
+    const cname = (c) => ({ vp9: "VP9", av1: "AV1", vp8: "VP8" })[c] || String(c).toUpperCase();
+    $("ios-warn").hidden = !origVid;
+    if (origVid) $("ios-warn").textContent = t("ios_unplayable", { c: cname(origVid.codec) });
+    const srcVid = localUrl && v.original && v.original.report.output.video;
+    $("orig-wrap").hidden = !srcVid;
+    if (srcVid) {
+      const ol = $("orig-link");
+      ol.href = `/api/jobs/${job.id}/file?token=${encodeURIComponent(job.token)}`;
+      ol.textContent = t("orig_link", { c: cname(srcVid.codec) });
+    }
     $("job").hidden = true; $("done").hidden = false;
     const f = v.file, r = v.report, out = r.output, vid = out.video || {};
     $("done-file").textContent = f.filename;
@@ -525,6 +540,27 @@
   }
 
 
+  // Last line of defence on iPhone/iPad: whatever was picked, a file whose video iPhone can't decode
+  // (VP9, AV1, …) is converted on the device before it is offered, so Photos never gets a sound-only video.
+  const APPLE_VIDEO = ["h264", "hevc"];
+  const unplayableCodec = (v) => {
+    const vid = v.report && v.report.output && v.report.output.video;
+    return isIOS && vid && vid.codec && !APPLE_VIDEO.includes(vid.codec) ? vid : null;
+  };
+  async function iphoneGuard(v) {
+    const vid = unplayableCodec(v);
+    if (!vid || !window.VKConvert || job.guarded) return renderDone(v);
+    job.guarded = true;
+    const opt = { converted: true, source_vcodec: vid.codec, vcodec: vid.codec, width: vid.display_width || vid.width,
+                  height: vid.display_height || vid.height, fps: vid.fps };
+    if (await window.VKConvert.supported(opt)) {
+      job.device = { label: v.option.label, auto: true };
+      store.sset("vk_job", JSON.stringify(job));
+      return deviceConvert(v);
+    }
+    renderDone(v);
+  }
+
   // ------------------------------------------------------------------ on-device conversion
   function stageView(key, frac, stats) {
     const pct = Math.round(frac * 100);
@@ -562,6 +598,13 @@
       $("cancel").onclick = cancelJob;
       if (ctl.signal.aborted) { $("job").hidden = true; if (analysis) $("result").hidden = false; showError("cancelled"); return; }
       console.warn("on-device conversion failed:", (err && err.message) || err);
+      if (job.device.auto) {
+        // Picked an original that iPhone can't play and the device can't convert it: if the server offers
+        // a converted version of this quality, use it; otherwise show the file with a clear warning.
+        const e = currentEntry(), conv = e && [...e.options, ...e.more_options].find((o) => o.id === selected + "~h264");
+        if (!conv) { job.device = null; return renderDone(v); }
+        selected = conv.id;
+      }
       // The device couldn't do it: let the server convert instead, and say so.
       job = null;
       $("job").hidden = true; if (analysis) $("result").hidden = false;
@@ -580,7 +623,7 @@
     const fps = sameFps ? srcV.fps : ov.fps;
     const avcProfile = (cs) => ({ "42": "Constrained Baseline", "4d": "Main", "58": "Extended", "64": "High" })[(cs || "").slice(5, 7).toLowerCase()] || cs;
     const synthetic = {
-      ...v,
+      ...v, original: v,
       file: { ...v.file, filename, container: "mp4", size: blob.size, content_type: "video/mp4" },
       report: {
         ...vr, silent: vr.silent,

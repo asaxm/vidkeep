@@ -30,7 +30,7 @@ window.VKConvert = (() => {
       if (!window.VideoEncoder || !window.VideoDecoder || !window.EncodedVideoChunk) return false;
       const w = option.width || 1080, h = option.height || 1920, fps = option.fps || 30;
       const src = option.source_vcodec || option.vcodec;
-      const dec = src === "av1" ? "av01.0.08M.08" : src === "vp9" ? "vp09.00.40.08" : null;
+      const dec = { av1: "av01.0.08M.08", vp9: "vp09.00.40.08", vp8: "vp8" }[src] || null;
       if (!dec) return false;
       const d = await VideoDecoder.isConfigSupported({ codec: dec, codedWidth: w, codedHeight: h });
       if (!d.supported) return false;

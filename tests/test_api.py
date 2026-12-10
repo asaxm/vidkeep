@@ -26,6 +26,10 @@ def test_index_and_security_headers(make_client):
     csp = r.headers["content-security-policy"]
     assert "script-src 'self'" in csp and "frame-ancestors 'none'" in csp
     assert r.headers["referrer-policy"] == "no-referrer"
+    page = c.get("/")
+    assert "/static/app.js?v=" in page.text and "/static/convert.js?v=" in page.text and "/static/styles.css?v=" in page.text
+    assert c.get("/static/app.js?v=x").headers["cache-control"].endswith("immutable")
+    assert c.get("/static/app.js").headers["cache-control"] == "no-cache"
     h = c.get("/api/health").json()
     assert h["ok"] is True
     assert h["diag"]["boot_at"] and h["diag"]["uptime_s"] >= 0 and "stage" in h["diag"]["smoke"]

@@ -28,7 +28,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 os.environ.setdefault("VIDKEEP_NO_AUTOAPP", "1")
 
-from app import diag, netguard  # noqa: E402
+from app import diag, media, netguard  # noqa: E402
 from app.config import Settings, settings as default_settings  # noqa: E402
 from app.extractor import ExtractError  # noqa: E402
 from app.formats import build_options  # noqa: E402
@@ -235,11 +235,54 @@ def check_one(url: str, extractor, jobs: JobManager) -> dict:
                    vcodec=v.get("codec"), hdr=v.get("hdr"), acodec=(out["audio"][0]["codec"] if out["audio"] else None),
                    silent=job.report["silent"], container=job.container, size=job.size, duration=out.get("duration"),
                    lossless=job.report["lossless"], orientation="portrait" if (v.get("display_height") or 0) > (v.get("display_width") or 0) else "landscape")
+        rec["audio_audit"] = audio_audit(entry, best, out, job.file_path)
     except ExtractError as e:
         rec["error"] = e.code
         rec["detail"] = (e.detail or "")[:200]
     except Exception as e:  # noqa: BLE001
         rec["error"] = f"internal:{type(e).__name__}"
+    return rec
+
+
+def _num(x):
+    try:
+        return float(x) if x not in (None, "", "none") else None
+    except (TypeError, ValueError):
+        return None
+
+
+def loudness(path: str) -> dict:
+    """EBU R128 integrated loudness (LUFS), loudness range and true peak of the delivered file's audio."""
+    import json as _json
+    import subprocess
+    try:
+        r = subprocess.run([media.FFMPEG, "-nostdin", "-hide_banner", "-i", path, "-vn", "-sn", "-dn",
+                            "-af", "loudnorm=I=-14:TP=-1:LRA=11:print_format=json", "-f", "null", "-"],
+                           capture_output=True, text=True, timeout=600)
+        txt = r.stderr[r.stderr.rfind("{"):r.stderr.rfind("}") + 1]
+        d = _json.loads(txt)
+        return {"lufs": _num(d.get("input_i")), "true_peak_db": _num(d.get("input_tp")), "lra": _num(d.get("input_lra"))}
+    except Exception as exc:  # noqa: BLE001
+        return {"error": type(exc).__name__}
+
+
+def audio_audit(entry: dict, option: dict, out: dict, path: str | None) -> dict:
+    """What audio the platform offers vs what was delivered (no URLs): every rendition that carries sound,
+    the delivered stream, and its loudness."""
+    offered = []
+    for f in entry.get("formats") or []:
+        ac = f.get("acodec")
+        if ac in (None, "none") and not (f.get("abr") or f.get("asr")):
+            continue
+        offered.append({"id": str(f.get("format_id")), "acodec": ac, "abr": _num(f.get("abr")), "asr": _num(f.get("asr")),
+                        "ch": f.get("audio_channels"), "tbr": _num(f.get("tbr")), "video": f.get("vcodec") not in (None, "none"),
+                        "h": f.get("height")})
+    a = (out.get("audio") or [{}])[0]
+    rec = {"offered": offered[:30], "chosen": option.get("audio_format_id") or option.get("id"),
+           "delivered": {"codec": a.get("codec"), "bit_rate": a.get("bit_rate"), "sample_rate": a.get("sample_rate"),
+                         "channels": a.get("channels"), "profile": a.get("profile")}}
+    if path and a:
+        rec["loudness"] = loudness(path)
     return rec
 
 

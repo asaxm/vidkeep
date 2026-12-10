@@ -222,6 +222,10 @@ def create_app(s: Settings | None = None, extractor=None) -> Starlette:
         data = registry.load()
         return JSONResponse({"generated_at": data.get("generated_at"), "environment": data.get("environment"),
                              "iphone_conversion": data.get("iphone_conversion"),
+                             # what audio each platform offers vs what was delivered, and its loudness (no URLs)
+                             "audio_audit": {k: [t["audio_audit"] for t in (v.get("tests") or []) if t.get("audio_audit")]
+                                             for k, v in (data.get("platforms") or {}).items()
+                                             if isinstance(v, dict) and any(t.get("audio_audit") for t in (v.get("tests") or []))},
                              "platforms": [p for p in registry.summary() if p["key"] not in s.disabled_platforms]})
 
     async def analyze(request: Request):

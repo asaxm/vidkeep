@@ -1,0 +1,39 @@
+# Vendors browser libraries into app/static/vendor (the site's strict CSP only allows its own scripts).
+# Pinned version, integrity recorded. Triggered by editing ops/request-vendor.
+name: vendor
+on:
+  push:
+    paths: ["ops/request-vendor"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  vendor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Fetch mediabunny
+        run: |
+          set -e
+          VER=$(head -1 ops/request-vendor | tr -d '[:space:]')
+          mkdir -p /tmp/pkg && cd /tmp/pkg
+          npm pack "mediabunny@${VER}" --json > pack.json
+          tar xzf mediabunny-*.tgz
+          cd "$GITHUB_WORKSPACE"
+          rm -rf app/static/vendor/mediabunny && mkdir -p app/static/vendor/mediabunny
+          (cd /tmp/pkg/package && find . -type f | sort) > app/static/vendor/mediabunny/PACKAGE_FILES.txt
+          cp /tmp/pkg/package/LICENSE* app/static/vendor/mediabunny/ 2>/dev/null || true
+          cp /tmp/pkg/package/package.json app/static/vendor/mediabunny/package.json
+          cp /tmp/pkg/package/dist/bundles/* app/static/vendor/mediabunny/ 2>/dev/null || true
+          cp /tmp/pkg/pack.json app/static/vendor/mediabunny/npm-pack.json
+          ls -la app/static/vendor/mediabunny
+      - name: Commit
+        run: |
+          git config user.name "vidkeep-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/static/vendor
+          git commit -m "Vendor mediabunny [skip render]" || exit 0
+          git pull --rebase -q && git push

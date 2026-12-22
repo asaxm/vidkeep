@@ -1,5 +1,5 @@
 {
- "fetched_at": "2026-12-22T00:52:38Z",
+ "fetched_at": "2026-12-22T14:26:14Z",
  "health": {
   "ok": true,
   "extractor": "yt-dlp",
@@ -8,20 +8,20 @@
   "jobs": {},
   "demo": false,
   "diag": {
-   "boot_at": "2026-12-22T00:52:50+00:00",
-   "uptime_s": 9,
+   "boot_at": "2026-12-22T14:26:27+00:00",
+   "uptime_s": 8,
    "smoke": {
-    "since": "2026-12-22T00:52:53+00:00",
+    "since": "2026-12-22T14:26:30+00:00",
     "stage": "waiting",
     "next_run_in_s": 300
    },
    "memory": {
-    "current_mb": 59,
-    "peak_mb": 70,
+    "current_mb": 64,
+    "peak_mb": 75,
     "limit_mb": 512,
     "oom": 0,
     "oom_kill": 0,
-    "server_rss_mb": 58
+    "server_rss_mb": 59
    }
   },
   "gate": "hash:b2c86fb72a"

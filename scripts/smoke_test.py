@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import math
 import os
 import shutil
 import socket
@@ -246,7 +247,8 @@ def check_one(url: str, extractor, jobs: JobManager) -> dict:
 
 def _num(x):
     try:
-        return float(x) if x not in (None, "", "none") else None
+        n = float(x) if x not in (None, "", "none") else None
+        return n if n is not None and math.isfinite(n) else None   # a silent track measures -inf, which JSON cannot carry
     except (TypeError, ValueError):
         return None
 

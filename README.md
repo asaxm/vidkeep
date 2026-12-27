@@ -39,7 +39,7 @@ Evidence: [docs/QUALITY_EVIDENCE.md](docs/QUALITY_EVIDENCE.md) (decoded-frame an
 
 ## Platform support (live results)
 
-The website shows a live table read from `PLATFORM_STATUS_FILE`, written **only** by real end-to-end downloads on the server (`scripts/smoke_test.py`). After a restart it shows the last committed results (`data/platform_status.json`) until the next check finishes.
+The website shows a live table read from `PLATFORM_STATUS_FILE`, written **only** by real end-to-end downloads on the server (`scripts/smoke_test.py`). After a restart it shows the last committed results (`data/platform_status.json`) until the next check finishes. The free host stops an idle instance before a check can finish, so once a day the `live-report` workflow (`scripts/live_report.py`) keeps it awake until the check is done and commits the complete result there.
 
 Last full live check: 10 Dec 2026, 12:30 UTC, on Render (Frankfurt), yt-dlp 2026.12.06:
 

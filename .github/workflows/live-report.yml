@@ -12,43 +12,20 @@ permissions:
 jobs:
   report:
     runs-on: ubuntu-latest
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@v5
-      - name: Fetch live status
-        run: |
-          SITE="${{ vars.SITE_URL || 'https://vidkeep.onrender.com' }}"
-          python3 - "$SITE" <<'PY'
-          import json, sys, urllib.request, datetime
-          site = sys.argv[1]
-          def get(path):
-              try:
-                  with urllib.request.urlopen(site + path, timeout=90) as r:
-                      return json.load(r)
-              except Exception as e:
-                  return {"error": repr(e)}
-          def head(path):
-              try:
-                  req = urllib.request.Request(site + path, method="HEAD")
-                  with urllib.request.urlopen(req, timeout=90) as r:
-                      return {"status": r.status, "type": r.headers.get("content-type"), "bytes": r.headers.get("content-length")}
-              except Exception as e:
-                  return {"error": repr(e)}
-          out = {"fetched_at": datetime.datetime.utcnow().isoformat(timespec="seconds") + "Z",
-                 "health": get("/api/health"), "platforms": get("/api/platforms"),
-                 "assets": {p: head(p) for p in ("/static/convert.js", "/static/vendor/mediabunny/mediabunny.min.mjs")}}
-          try:
-              with urllib.request.urlopen(site + "/", timeout=90) as r:
-                  html = r.read().decode("utf-8", "replace")
-              import re as _re
-              out["index_assets"] = _re.findall(r'/static/[\w./-]+\?v=[0-9a-f]+', html)
-          except Exception as e:
-              out["index_assets"] = repr(e)
-          json.dump(out, open("data/live_report.json", "w"), indent=1, ensure_ascii=False)
-          PY
+      - name: Fetch live status (once a day it waits for the platform check to finish)
+        id: report
+        continue-on-error: true
+        run: python3 scripts/live_report.py "${{ vars.SITE_URL || 'https://vidkeep.onrender.com' }}"
       - name: Commit
         run: |
           git config user.name "vidkeep-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/live_report.json
+          git add data/live_report.json data/platform_status.json
           git commit -m "Live report [skip render]" || exit 0
           git pull --rebase -q && git push
+      - name: Fail when the daily platform check did not finish
+        if: steps.report.outcome == 'failure'
+        run: exit 1

@@ -36,3 +36,16 @@ def test_check_is_due_once_a_day(tmp_path):
     for hours, due in ((2, False), (21, True)):
         p.write_text(json.dumps({"generated_at": (lr.now() - dt.timedelta(hours=hours)).isoformat()}))
         assert lr.check_due(str(p)) is due
+
+
+def test_silent_sound_does_not_break_the_results_page(make_client, tmp_path):
+    """ffmpeg reports a silent track as -inf, which JSON cannot carry: /api/platforms answered 500 after the check."""
+    from app.config import Settings
+    from scripts.smoke_test import _num
+    assert _num("-inf") is None and _num("nan") is None and _num("-14.2") == -14.2
+    path = tmp_path / "live.json"
+    path.write_text('{"generated_at": "2026-12-27T19:15:20+00:00", "environment": "srv", "platforms": {"twitch": {"name": "Twitch", '
+                    '"status": "verified", "tests": [{"ok": true, "audio_audit": {"loudness": {"lufs": -Infinity}}}]}}}')
+    c = make_client(Settings(data_dir=str(tmp_path / "d"), platform_status_file=str(path)))
+    r = c.get("/api/platforms")
+    assert r.status_code == 200 and r.json()["audio_audit"]["twitch"][0]["loudness"]["lufs"] is None

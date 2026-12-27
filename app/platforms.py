@@ -79,7 +79,7 @@ class StatusRegistry:
                 return self._cache[2]
             try:
                 with open(path, encoding="utf-8") as fh:
-                    data = json.load(fh)
+                    data = json.load(fh, parse_constant=lambda _: None)   # NaN and Infinity would make the results page fail
             except (OSError, ValueError):
                 return self._default()
             self._cache = (path, mtime, data)

@@ -1,2 +1,2 @@
-last_weekly_rebuild=2026-12-21T09:35:55Z
+last_weekly_rebuild=2026-12-28T10:18:04Z
 latest_ytdlp_on_pypi=2026.12.12

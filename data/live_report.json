@@ -1,5 +1,5 @@
 {
- "fetched_at": "2026-12-27T22:32:09Z",
+ "fetched_at": "2026-12-28T07:04:38Z",
  "daily_check": "not due",
  "health": {
   "ok": true,
@@ -9,16 +9,16 @@
   "jobs": {},
   "demo": false,
   "diag": {
-   "boot_at": "2026-12-27T22:32:01+00:00",
-   "uptime_s": 9,
+   "boot_at": "2026-12-28T07:04:26+00:00",
+   "uptime_s": 13,
    "smoke": {
-    "since": "2026-12-27T22:32:05+00:00",
+    "since": "2026-12-28T07:04:30+00:00",
     "stage": "waiting",
     "next_run_in_s": 300
    },
    "memory": {
-    "current_mb": 125,
-    "peak_mb": 136,
+    "current_mb": 137,
+    "peak_mb": 148,
     "limit_mb": 512,
     "oom": 0,
     "oom_kill": 0,

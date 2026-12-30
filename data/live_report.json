@@ -1,6 +1,6 @@
 {
- "fetched_at": "2026-12-30T06:55:40Z",
- "daily_check": "not due",
+ "fetched_at": "2026-12-30T20:15:42Z",
+ "daily_check": "done",
  "health": {
   "ok": true,
   "extractor": "yt-dlp",
@@ -9,29 +9,960 @@
   "jobs": {},
   "demo": false,
   "diag": {
-   "boot_at": "2026-12-30T06:55:30+00:00",
-   "uptime_s": 11,
+   "boot_at": "2026-12-30T19:46:57+00:00",
+   "uptime_s": 1727,
    "smoke": {
-    "since": "2026-12-30T06:55:33+00:00",
-    "stage": "waiting",
-    "next_run_in_s": 300
+    "since": "2026-12-30T20:15:06+00:00",
+    "stage": "done"
    },
    "memory": {
-    "current_mb": 63,
-    "peak_mb": 74,
+    "current_mb": 157,
+    "peak_mb": 513,
     "limit_mb": 512,
     "oom": 0,
     "oom_kill": 0,
-    "server_rss_mb": 59
+    "server_rss_mb": 122
    }
   },
   "gate": "hash:b2c86fb72a"
  },
  "platforms": {
-  "generated_at": "2026-12-27T20:11:43+00:00",
-  "environment": "Render free (Frankfurt) · yt-dlp 2026.12.12 · last committed live result, shown until the next live check finishes",
+  "generated_at": "2026-12-30T20:15:06+00:00",
+  "environment": "srv-dcd8uvkipgvc73anej80-hibernate-7d46cf8f94-fbd9c · yt-dlp 2026.12.12",
   "iphone_conversion": null,
-  "audio_audit": {},
+  "audio_audit": {
+   "instagram": [
+    {
+     "offered": [
+      {
+       "id": "dash-1642206536933714a",
+       "acodec": "mp4a.40.5",
+       "abr": 67.169,
+       "asr": 44100.0,
+       "ch": null,
+       "tbr": 67.169,
+       "video": false,
+       "h": null
+      },
+      {
+       "id": "1",
+       "acodec": "mp4a.40.2",
+       "abr": 65.9,
+       "asr": 44100.0,
+       "ch": 2,
+       "tbr": null,
+       "video": true,
+       "h": 1280
+      },
+      {
+       "id": "2",
+       "acodec": "mp4a.40.2",
+       "abr": 65.9,
+       "asr": 44100.0,
+       "ch": 2,
+       "tbr": null,
+       "video": true,
+       "h": 1280
+      },
+      {
+       "id": "3",
+       "acodec": "mp4a.40.2",
+       "abr": 65.9,
+       "asr": 44100.0,
+       "ch": 2,
+       "tbr": null,
+       "video": true,
+       "h": 1280
+      }
+     ],
+     "chosen": "dash-1642206536933714a",
+     "delivered": {
+      "codec": "aac",
+      "bit_rate": 65885,
+      "sample_rate": 44100,
+      "channels": 2,
+      "profile": "HE-AAC"
+     },
+     "loudness": {
+      "lufs": -14.47,
+      "true_peak_db": 0.3,
+      "lra": 5.1
+     }
+    },
+    {
+     "offered": [],
+     "chosen": "dash-273381622250014v",
+     "delivered": {
+      "codec": null,
+      "bit_rate": null,
+      "sample_rate": null,
+      "channels": null,
+      "profile": null
+     }
+    }
+   ],
+   "tiktok": [
+    {
+     "offered": [
+      {
+       "id": "audio",
+       "acodec": "aac",
+       "abr": null,
+       "asr": null,
+       "ch": null,
+       "tbr": null,
+       "video": false,
+       "h": null
+      },
+      {
+       "id": "download",
+       "acodec": "mp4a.40.2",
+       "abr": 64.2,
+       "asr": 44100.0,
+       "ch": 2,
+       "tbr": null,
+       "video": true,
+       "h": 960
+      },
+      {
+       "id": "h264_540p_293346-0",
+       "acodec": "mp4a.40.2",
+       "abr": 48.2,
+       "asr": 44100.0,
+       "ch": 2,
+       "tbr": 293.0,
+       "video": true,
+       "h": 960
+      },
+      {
+       "id": "h264_540p_293346-1",
+       "acodec": "mp4a.40.2",
+       "abr": 48.2,
+       "asr": 44100.0,
+       "ch": 2,
+       "tbr": 293.0,
+       "video": true,
+       "h": 960
+      },
+      {
+       "id": "h264_540p_422061-0",
+       "acodec": "mp4a.40.2",
+       "abr": 64.2,
+       "asr": 44100.0,
+       "ch": 2,
+       "tbr": 422.0,
+       "video": true,
+       "h": 960
+      },
+      {
+       "id": "h264_540p_422061-1",
+       "acodec": "mp4a.40.2",
+       "abr": 64.2,
+       "asr": 44100.0,
+       "ch": 2,
+       "tbr": 422.0,
+       "video": true,
+       "h": 960
+      },
+      {
+       "id": "h264_540p_800567-0",
+       "acodec": "mp4a.40.2",
+       "abr": 64.2,
+       "asr": 44100.0,
+       "ch": 2,
+       "tbr": 800.0,
+       "video": true,
+       "h": 960
+      },
+      {
+       "id": "h264_540p_800567-1",
+       "acodec": "mp4a.40.2",
+       "abr": 64.2,
+       "asr": 44100.0,
+       "ch": 2,
+       "tbr": 800.0,
+       "video": true,
+       "h": 960
+      }
+     ],
+     "chosen": "h264_540p_800567-0",
+     "delivered": {
+      "codec": "aac",
+      "bit_rate": 64247,
+      "sample_rate": 44100,
+      "channels": 2,
+      "profile": "LC"
+     },
+     "loudness": {
+      "lufs": -14.04,
+      "true_peak_db": -3.63,
+      "lra": 6.2
+     }
+    },
+    {
+     "offered": [
+      {
+       "id": "audio",
+       "acodec": "aac",
+       "abr": null,
+       "asr": null,
+       "ch": null,
+       "tbr": null,
+       "video": false,
+       "h": null
+      },
+      {
+       "id": "download",
+       "acodec": "mp4a.40.2",
+       "abr": 128.4,
+       "asr": 44100.0,
+       "ch": 2,
+       "tbr": null,
+       "video": true,
+       "h": 960
+      },
+      {
+       "id": "h264_540p_416791-0",
+       "acodec": "mp4a.40.2",
+       "abr": 32.1,
+       "asr": 44100.0,
+       "ch": 2,
+       "tbr": 416.0,
+       "video": true,
+       "h": 960
+      },
+      {
+       "id": "h264_540p_416791-1",
+       "acodec": "mp4a.40.2",
+       "abr": 32.1,
+       "asr": 44100.0,
+       "ch": 2,
+       "tbr": 416.0,
+       "video": true,
+       "h": 960
+      },
+      {
+       "id": "h264_540p_561123-0",
+       "acodec": "mp4a.40.2",
+       "abr": 32.1,
+       "asr": 44100.0,
+       "ch": 2,
+       "tbr": 561.0,
+       "video": true,
+       "h": 960
+      },
+      {
+       "id": "h264_540p_561123-1",
+       "acodec": "mp4a.40.2",
+       "abr": 32.1,
+       "asr": 44100.0,
+       "ch": 2,
+       "tbr": 561.0,
+       "video": true,
+       "h": 960
+      },
+      {
+       "id": "h264_540p_989516-0",
+       "acodec": "mp4a.40.2",
+       "abr": 32.1,
+       "asr": 44100.0,
+       "ch": 2,
+       "tbr": 989.0,
+       "video": true,
+       "h": 960
+      },
+      {
+       "id": "h264_540p_989516-1",
+       "acodec": "mp4a.40.2",
+       "abr": 32.1,
+       "asr": 44100.0,
+       "ch": 2,
+       "tbr": 989.0,
+       "video": true,
+       "h": 960
+      },
+      {
+       "id": "bytevc1_540p_331608-0",
+       "acodec": "mp4a.40.2",
+       "abr": 32.1,
+       "asr": 44100.0,
+       "ch": 2,
+       "tbr": 331.0,
+       "video": true,
+       "h": 960
+      },
+      {
+       "id": "bytevc1_540p_331608-1",
+       "acodec": "mp4a.40.2",
+       "abr": 32.1,
+       "asr": 44100.0,
+       "ch": 2,
+       "tbr": 331.0,
+       "video": true,
+       "h": 960
+      }
+     ],
+     "chosen": "download",
+     "delivered": {
+      "codec": "aac",
+      "bit_rate": 128222,
+      "sample_rate": 44100,
+      "channels": 2,
+      "profile": "LC"
+     },
+     "loudness": {
+      "lufs": -5.66,
+      "true_peak_db": 1.39,
+      "lra": 3.0
+     }
+    }
+   ],
+   "facebook": [
+    {
+     "offered": [
+      {
+       "id": "sd",
+       "acodec": "mp4a.40.2",
+       "abr": 48.2,
+       "asr": 48000.0,
+       "ch": 2,
+       "tbr": null,
+       "video": true,
+       "h": 640
+      },
+      {
+       "id": "hd",
+       "acodec": "mp4a.40.2",
+       "abr": 48.2,
+       "asr": 48000.0,
+       "ch": 2,
+       "tbr": null,
+       "video": true,
+       "h": 1280
+      }
+     ],
+     "chosen": "hd",
+     "delivered": {
+      "codec": "aac",
+      "bit_rate": 48248,
+      "sample_rate": 48000,
+      "channels": 2,
+      "profile": "HE-AAC"
+     },
+     "loudness": {
+      "lufs": -23.29,
+      "true_peak_db": -5.79,
+      "lra": 3.7
+     }
+    },
+    {
+     "offered": [
+      {
+       "id": "sd",
+       "acodec": "mp4a.40.2",
+       "abr": 48.1,
+       "asr": 48000.0,
+       "ch": 2,
+       "tbr": null,
+       "video": true,
+       "h": 640
+      },
+      {
+       "id": "hd",
+       "acodec": "mp4a.40.2",
+       "abr": 48.1,
+       "asr": 48000.0,
+       "ch": 2,
+       "tbr": null,
+       "video": true,
+       "h": 640
+      }
+     ],
+     "chosen": "sd",
+     "delivered": {
+      "codec": "aac",
+      "bit_rate": 48060,
+      "sample_rate": 48000,
+      "channels": 2,
+      "profile": "HE-AAC"
+     },
+     "loudness": {
+      "lufs": -6.76,
+      "true_peak_db": 1.88,
+      "lra": 0.9
+     }
+    }
+   ],
+   "x": [
+    {
+     "offered": [],
+     "chosen": "replay",
+     "delivered": {
+      "codec": "aac",
+      "bit_rate": 93625,
+      "sample_rate": 48000,
+      "channels": 2,
+      "profile": "LC"
+     },
+     "loudness": {
+      "lufs": -19.92,
+      "true_peak_db": -1.09,
+      "lra": 6.3
+     }
+    }
+   ],
+   "pinterest": [
+    {
+     "offered": [
+      {
+       "id": "V_HLSV4-305",
+       "acodec": "mp4a.40.2",
+       "abr": null,
+       "asr": null,
+       "ch": null,
+       "tbr": 305.309,
+       "video": true,
+       "h": 240
+      },
+      {
+       "id": "V_HLSV4-421",
+       "acodec": "mp4a.40.2",
+       "abr": null,
+       "asr": null,
+       "ch": null,
+       "tbr": 421.916,
+       "video": true,
+       "h": 360
+      },
+      {
+       "id": "V_HLSV4-544",
+       "acodec": "mp4a.40.2",
+       "abr": null,
+       "asr": null,
+       "ch": null,
+       "tbr": 544.241,
+       "video": true,
+       "h": 480
+      },
+      {
+       "id": "V_HLSV4-721",
+       "acodec": "mp4a.40.2",
+       "abr": null,
+       "asr": null,
+       "ch": null,
+       "tbr": 721.445,
+       "video": true,
+       "h": 640
+      },
+      {
+       "id": "V_720P",
+       "acodec": "mp4a.40.2",
+       "abr": 64.0,
+       "asr": 44100.0,
+       "ch": 2,
+       "tbr": null,
+       "video": true,
+       "h": 240
+      },
+      {
+       "id": "V_HEVC_MP4_T1_V2",
+       "acodec": "mp4a.40.2",
+       "abr": 96.0,
+       "asr": 48000.0,
+       "ch": 2,
+       "tbr": null,
+       "video": true,
+       "h": 240
+      },
+      {
+       "id": "V_HEVC_MP4_T2_V2",
+       "acodec": "mp4a.40.2",
+       "abr": 96.0,
+       "asr": 48000.0,
+       "ch": 2,
+       "tbr": null,
+       "video": true,
+       "h": 360
+      },
+      {
+       "id": "V_HEVC_MP4_T3_V2",
+       "acodec": "mp4a.40.2",
+       "abr": 96.0,
+       "asr": 48000.0,
+       "ch": 2,
+       "tbr": null,
+       "video": true,
+       "h": 480
+      },
+      {
+       "id": "V_HEVC_MP4_T4_V2",
+       "acodec": "mp4a.40.2",
+       "abr": 96.0,
+       "asr": 48000.0,
+       "ch": 2,
+       "tbr": null,
+       "video": true,
+       "h": 640
+      },
+      {
+       "id": "V_HEVC_MP4_T5_V2",
+       "acodec": "mp4a.40.2",
+       "abr": 96.0,
+       "asr": 48000.0,
+       "ch": 2,
+       "tbr": null,
+       "video": true,
+       "h": 720
+      },
+      {
+       "id": "V_HLSV4-779",
+       "acodec": "mp4a.40.2",
+       "abr": null,
+       "asr": null,
+       "ch": null,
+       "tbr": 779.946,
+       "video": true,
+       "h": 720
+      }
+     ],
+     "chosen": "V_HLSV4-779",
+     "delivered": {
+      "codec": "aac",
+      "bit_rate": 93595,
+      "sample_rate": 44100,
+      "channels": 2,
+      "profile": "LC"
+     },
+     "loudness": {
+      "lufs": -16.16,
+      "true_peak_db": -1.02,
+      "lra": 5.2
+     }
+    },
+    {
+     "offered": [
+      {
+       "id": "V_HLSV4-501",
+       "acodec": "mp4a.40.2",
+       "abr": null,
+       "asr": null,
+       "ch": null,
+       "tbr": 501.261,
+       "video": true,
+       "h": 424
+      },
+      {
+       "id": "V_HLSV4-781",
+       "acodec": "mp4a.40.2",
+       "abr": null,
+       "asr": null,
+       "ch": null,
+       "tbr": 781.059,
+       "video": true,
+       "h": 640
+      },
+      {
+       "id": "V_HLSV4-1123",
+       "acodec": "mp4a.40.2",
+       "abr": null,
+       "asr": null,
+       "ch": null,
+       "tbr": 1123.353,
+       "video": true,
+       "h": 852
+      },
+      {
+       "id": "V_HLSV4-1613",
+       "acodec": "mp4a.40.2",
+       "abr": null,
+       "asr": null,
+       "ch": null,
+       "tbr": 1613.093,
+       "video": true,
+       "h": 1136
+      },
+      {
+       "id": "V_HLSV4-2460",
+       "acodec": "mp4a.40.2",
+       "abr": null,
+       "asr": null,
+       "ch": null,
+       "tbr": 2460.275,
+       "video": true,
+       "h": 1280
+      },
+      {
+       "id": "V_720P",
+       "acodec": "mp4a.40.2",
+       "abr": 96.0,
+       "asr": 44100.0,
+       "ch": 2,
+       "tbr": null,
+       "video": true,
+       "h": 1920
+      }
+     ],
+     "chosen": "V_720P",
+     "delivered": {
+      "codec": "aac",
+      "bit_rate": 95999,
+      "sample_rate": 44100,
+      "channels": 2,
+      "profile": "LC"
+     },
+     "loudness": {
+      "lufs": null,
+      "true_peak_db": null,
+      "lra": 0.0
+     }
+    }
+   ],
+   "dailymotion": [
+    {
+     "offered": [
+      {
+       "id": "hls-380",
+       "acodec": "mp4a.40.2",
+       "abr": null,
+       "asr": null,
+       "ch": null,
+       "tbr": 460.56,
+       "video": true,
+       "h": 288
+      },
+      {
+       "id": "hls-480",
+       "acodec": "mp4a.40.2",
+       "abr": null,
+       "asr": null,
+       "ch": null,
+       "tbr": 836.28,
+       "video": true,
+       "h": 480
+      }
+     ],
+     "chosen": "hls-480",
+     "delivered": {
+      "codec": "aac",
+      "bit_rate": 128012,
+      "sample_rate": 44100,
+      "channels": 2,
+      "profile": "LC"
+     },
+     "loudness": {
+      "lufs": -20.23,
+      "true_peak_db": -0.5,
+      "lra": 6.0
+     }
+    }
+   ],
+   "twitch": [
+    {
+     "offered": [],
+     "chosen": "1080",
+     "delivered": {
+      "codec": "aac",
+      "bit_rate": 96020,
+      "sample_rate": 48000,
+      "channels": 2,
+      "profile": "LC"
+     },
+     "loudness": {
+      "lufs": -20.55,
+      "true_peak_db": -3.26,
+      "lra": 5.6
+     }
+    },
+    {
+     "offered": [
+      {
+       "id": "portrait-360",
+       "acodec": "mp4a.40.2",
+       "abr": 128.1,
+       "asr": 48000.0,
+       "ch": 2,
+       "tbr": null,
+       "video": true,
+       "h": 640
+      },
+      {
+       "id": "portrait-480",
+       "acodec": "mp4a.40.2",
+       "abr": 128.1,
+       "asr": 48000.0,
+       "ch": 2,
+       "tbr": null,
+       "video": true,
+       "h": 640
+      },
+      {
+       "id": "portrait-720",
+       "acodec": "mp4a.40.2",
+       "abr": 128.1,
+       "asr": 48000.0,
+       "ch": 2,
+       "tbr": null,
+       "video": true,
+       "h": 640
+      },
+      {
+       "id": "portrait-864",
+       "acodec": "mp4a.40.2",
+       "abr": 128.1,
+       "asr": 48000.0,
+       "ch": 2,
+       "tbr": null,
+       "video": true,
+       "h": 640
+      },
+      {
+       "id": "360",
+       "acodec": "mp4a.40.2",
+       "abr": 128.1,
+       "asr": 48000.0,
+       "ch": 2,
+       "tbr": null,
+       "video": true,
+       "h": 360
+      },
+      {
+       "id": "480",
+       "acodec": "mp4a.40.2",
+       "abr": 128.1,
+       "asr": 48000.0,
+       "ch": 2,
+       "tbr": null,
+       "video": true,
+       "h": 480
+      },
+      {
+       "id": "720",
+       "acodec": "mp4a.40.2",
+       "abr": 128.1,
+       "asr": 48000.0,
+       "ch": 2,
+       "tbr": null,
+       "video": true,
+       "h": 720
+      }
+     ],
+     "chosen": "1080",
+     "delivered": {
+      "codec": "aac",
+      "bit_rate": 160513,
+      "sample_rate": 48000,
+      "channels": 2,
+      "profile": "LC"
+     },
+     "loudness": {
+      "lufs": -29.66,
+      "true_peak_db": -10.62,
+      "lra": 14.2
+     }
+    }
+   ],
+   "bilibili": [
+    {
+     "offered": [
+      {
+       "id": "30216",
+       "acodec": "mp4a.40.2",
+       "abr": 67.283,
+       "asr": null,
+       "ch": null,
+       "tbr": 67.283,
+       "video": false,
+       "h": null
+      },
+      {
+       "id": "30232",
+       "acodec": "mp4a.40.2",
+       "abr": 129.616,
+       "asr": null,
+       "ch": null,
+       "tbr": 129.616,
+       "video": false,
+       "h": null
+      },
+      {
+       "id": "30280",
+       "acodec": "mp4a.40.2",
+       "abr": 129.616,
+       "asr": null,
+       "ch": null,
+       "tbr": 129.616,
+       "video": false,
+       "h": null
+      }
+     ],
+     "chosen": "30232",
+     "delivered": {
+      "codec": "aac",
+      "bit_rate": 127911,
+      "sample_rate": 48000,
+      "channels": 2,
+      "profile": "LC"
+     },
+     "loudness": {
+      "lufs": -21.92,
+      "true_peak_db": -2.3,
+      "lra": 11.4
+     }
+    },
+    {
+     "offered": [
+      {
+       "id": "30216",
+       "acodec": "mp4a.40.2",
+       "abr": 67.214,
+       "asr": null,
+       "ch": null,
+       "tbr": 67.214,
+       "video": false,
+       "h": null
+      },
+      {
+       "id": "30232",
+       "acodec": "mp4a.40.2",
+       "abr": 128.077,
+       "asr": null,
+       "ch": null,
+       "tbr": 128.077,
+       "video": false,
+       "h": null
+      },
+      {
+       "id": "30280",
+       "acodec": "mp4a.40.2",
+       "abr": 128.077,
+       "asr": null,
+       "ch": null,
+       "tbr": 128.077,
+       "video": false,
+       "h": null
+      }
+     ],
+     "chosen": "30232",
+     "delivered": {
+      "codec": "aac",
+      "bit_rate": 126424,
+      "sample_rate": 44100,
+      "channels": 2,
+      "profile": "LC"
+     },
+     "loudness": {
+      "lufs": -22.61,
+      "true_peak_db": 0.04,
+      "lra": 15.6
+     }
+    }
+   ],
+   "streamable": [
+    {
+     "offered": [
+      {
+       "id": "mp4-mobile",
+       "acodec": "mp4a.40.2",
+       "abr": 64.0,
+       "asr": 44100.0,
+       "ch": 1,
+       "tbr": null,
+       "video": true,
+       "h": 360
+      },
+      {
+       "id": "mp4",
+       "acodec": "mp4a.40.2",
+       "abr": 127.8,
+       "asr": 44100.0,
+       "ch": 1,
+       "tbr": null,
+       "video": true,
+       "h": 720
+      }
+     ],
+     "chosen": "mp4",
+     "delivered": {
+      "codec": "aac",
+      "bit_rate": 127844,
+      "sample_rate": 44100,
+      "channels": 1,
+      "profile": "LC"
+     },
+     "loudness": {
+      "lufs": -32.56,
+      "true_peak_db": -13.17,
+      "lra": 5.4
+     }
+    },
+    {
+     "offered": [
+      {
+       "id": "mp4",
+       "acodec": "mp4a.40.2",
+       "abr": 127.6,
+       "asr": 48000.0,
+       "ch": 2,
+       "tbr": null,
+       "video": true,
+       "h": 480
+      }
+     ],
+     "chosen": "mp4",
+     "delivered": {
+      "codec": "aac",
+      "bit_rate": 127589,
+      "sample_rate": 48000,
+      "channels": 2,
+      "profile": "LC"
+     },
+     "loudness": {
+      "lufs": -24.22,
+      "true_peak_db": -3.66,
+      "lra": 12.8
+     }
+    }
+   ],
+   "bluesky": [
+    {
+     "offered": [
+      {
+       "id": "hls-655",
+       "acodec": "mp4a.40.2",
+       "abr": null,
+       "asr": null,
+       "ch": null,
+       "tbr": 655.6,
+       "video": true,
+       "h": 360
+      },
+      {
+       "id": "hls-1240",
+       "acodec": "mp4a.40.2",
+       "abr": null,
+       "asr": null,
+       "ch": null,
+       "tbr": 1240.8,
+       "video": true,
+       "h": 720
+      }
+     ],
+     "chosen": "blob",
+     "delivered": {
+      "codec": "aac",
+      "bit_rate": 131349,
+      "sample_rate": 48000,
+      "channels": 2,
+      "profile": "LC"
+     },
+     "loudness": {
+      "lufs": -21.8,
+      "true_peak_db": -3.79,
+      "lra": 4.2
+     }
+    }
+   ]
+  },
   "platforms": [
    {
     "key": "instagram",
@@ -40,7 +971,7 @@
     "passed": 2,
     "total": 2,
     "note": "",
-    "checked_at": "2026-12-27T19:53:03+00:00"
+    "checked_at": "2026-12-30T19:53:41+00:00"
    },
    {
     "key": "tiktok",
@@ -49,7 +980,7 @@
     "passed": 2,
     "total": 2,
     "note": "",
-    "checked_at": "2026-12-27T19:53:51+00:00"
+    "checked_at": "2026-12-30T19:54:29+00:00"
    },
    {
     "key": "facebook",
@@ -58,7 +989,7 @@
     "passed": 2,
     "total": 2,
     "note": "",
-    "checked_at": "2026-12-27T19:54:22+00:00"
+    "checked_at": "2026-12-30T19:55:01+00:00"
    },
    {
     "key": "x",
@@ -67,7 +998,7 @@
     "passed": 1,
     "total": 2,
     "note": "unavailable",
-    "checked_at": "2026-12-27T19:56:59+00:00"
+    "checked_at": "2026-12-30T19:57:40+00:00"
    },
    {
     "key": "reddit",
@@ -76,7 +1007,7 @@
     "passed": 0,
     "total": 2,
     "note": "login_required",
-    "checked_at": "2026-12-27T19:57:00+00:00"
+    "checked_at": "2026-12-30T19:57:41+00:00"
    },
    {
     "key": "pinterest",
@@ -85,7 +1016,7 @@
     "passed": 2,
     "total": 2,
     "note": "",
-    "checked_at": "2026-12-27T19:59:25+00:00"
+    "checked_at": "2026-12-30T20:00:02+00:00"
    },
    {
     "key": "threads",
@@ -94,7 +1025,7 @@
     "passed": 0,
     "total": 0,
     "note": "no public test link available",
-    "checked_at": "2026-12-27T19:59:25+00:00"
+    "checked_at": "2026-12-30T20:00:02+00:00"
    },
    {
     "key": "snapchat",
@@ -103,7 +1034,7 @@
     "passed": 0,
     "total": 2,
     "note": "extraction_failed; unavailable",
-    "checked_at": "2026-12-27T19:59:28+00:00"
+    "checked_at": "2026-12-30T20:00:05+00:00"
    },
    {
     "key": "vimeo",
@@ -112,16 +1043,16 @@
     "passed": 0,
     "total": 2,
     "note": "extraction_failed; login_required",
-    "checked_at": "2026-12-27T19:59:31+00:00"
+    "checked_at": "2026-12-30T20:00:07+00:00"
    },
    {
     "key": "dailymotion",
     "name": "Dailymotion",
-    "status": "unavailable",
-    "passed": 0,
-    "total": 2,
-    "note": "no_formats",
-    "checked_at": "2026-12-27T19:59:48+00:00"
+    "status": "verified",
+    "passed": 1,
+    "total": 1,
+    "note": "",
+    "checked_at": "2026-12-30T20:02:55+00:00"
    },
    {
     "key": "twitch",
@@ -130,7 +1061,7 @@
     "passed": 2,
     "total": 2,
     "note": "",
-    "checked_at": "2026-12-27T20:00:35+00:00"
+    "checked_at": "2026-12-30T20:03:42+00:00"
    },
    {
     "key": "linkedin",
@@ -139,7 +1070,7 @@
     "passed": 0,
     "total": 2,
     "note": "login_required",
-    "checked_at": "2026-12-27T20:00:36+00:00"
+    "checked_at": "2026-12-30T20:03:44+00:00"
    },
    {
     "key": "bilibili",
@@ -148,7 +1079,7 @@
     "passed": 2,
     "total": 2,
     "note": "",
-    "checked_at": "2026-12-27T20:10:39+00:00"
+    "checked_at": "2026-12-30T20:14:02+00:00"
    },
    {
     "key": "streamable",
@@ -157,7 +1088,7 @@
     "passed": 2,
     "total": 2,
     "note": "",
-    "checked_at": "2026-12-27T20:11:08+00:00"
+    "checked_at": "2026-12-30T20:14:30+00:00"
    },
    {
     "key": "tumblr",
@@ -166,7 +1097,7 @@
     "passed": 0,
     "total": 2,
     "note": "network",
-    "checked_at": "2026-12-27T20:11:26+00:00"
+    "checked_at": "2026-12-30T20:14:48+00:00"
    },
    {
     "key": "bluesky",
@@ -175,7 +1106,7 @@
     "passed": 1,
     "total": 2,
     "note": "extraction_failed",
-    "checked_at": "2026-12-27T20:11:43+00:00"
+    "checked_at": "2026-12-30T20:15:06+00:00"
    }
   ]
  },

@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-31T20:32:28+00:00",
+ "generated_at": "2027-01-01T20:35:10+00:00",
  "environment": "Render free (Frankfurt) · yt-dlp 2026.12.12 · last committed live result, shown until the next live check finishes",
  "platforms": {
   "instagram": {
@@ -8,15 +8,15 @@
    "passed": 2,
    "total": 2,
    "note": "",
-   "checked_at": "2026-12-31T20:20:06+00:00"
+   "checked_at": "2027-01-01T20:17:58+00:00"
   },
   "tiktok": {
    "name": "TikTok",
-   "status": "verified",
-   "passed": 2,
+   "status": "partial",
+   "passed": 1,
    "total": 2,
-   "note": "",
-   "checked_at": "2026-12-31T20:20:40+00:00"
+   "note": "access_denied",
+   "checked_at": "2027-01-01T20:18:27+00:00"
   },
   "facebook": {
    "name": "Facebook",
@@ -24,15 +24,15 @@
    "passed": 2,
    "total": 2,
    "note": "",
-   "checked_at": "2026-12-31T20:21:05+00:00"
+   "checked_at": "2027-01-01T20:18:58+00:00"
   },
   "x": {
    "name": "X / Twitter",
    "status": "partial",
    "passed": 1,
    "total": 2,
-   "note": "access_denied",
-   "checked_at": "2026-12-31T20:23:09+00:00"
+   "note": "unavailable",
+   "checked_at": "2027-01-01T20:21:29+00:00"
   },
   "reddit": {
    "name": "Reddit",
@@ -40,7 +40,7 @@
    "passed": 0,
    "total": 2,
    "note": "login_required",
-   "checked_at": "2026-12-31T20:23:10+00:00"
+   "checked_at": "2027-01-01T20:21:30+00:00"
   },
   "pinterest": {
    "name": "Pinterest",
@@ -48,7 +48,7 @@
    "passed": 2,
    "total": 2,
    "note": "",
-   "checked_at": "2026-12-31T20:23:51+00:00"
+   "checked_at": "2027-01-01T20:23:48+00:00"
   },
   "threads": {
    "name": "Threads",
@@ -56,7 +56,7 @@
    "passed": 0,
    "total": 0,
    "note": "no public test link available",
-   "checked_at": "2026-12-31T20:23:51+00:00"
+   "checked_at": "2027-01-01T20:23:48+00:00"
   },
   "snapchat": {
    "name": "Snapchat",
@@ -64,7 +64,7 @@
    "passed": 0,
    "total": 2,
    "note": "extraction_failed; unavailable",
-   "checked_at": "2026-12-31T20:23:53+00:00"
+   "checked_at": "2027-01-01T20:23:50+00:00"
   },
   "vimeo": {
    "name": "Vimeo",
@@ -72,7 +72,7 @@
    "passed": 0,
    "total": 2,
    "note": "extraction_failed; login_required",
-   "checked_at": "2026-12-31T20:23:55+00:00"
+   "checked_at": "2027-01-01T20:23:52+00:00"
   },
   "dailymotion": {
    "name": "Dailymotion",
@@ -80,7 +80,7 @@
    "passed": 0,
    "total": 2,
    "note": "no_formats",
-   "checked_at": "2026-12-31T20:24:10+00:00"
+   "checked_at": "2027-01-01T20:24:10+00:00"
   },
   "twitch": {
    "name": "Twitch",
@@ -88,7 +88,7 @@
    "passed": 2,
    "total": 2,
    "note": "",
-   "checked_at": "2026-12-31T20:24:45+00:00"
+   "checked_at": "2027-01-01T20:24:53+00:00"
   },
   "linkedin": {
    "name": "LinkedIn",
@@ -96,7 +96,7 @@
    "passed": 0,
    "total": 2,
    "note": "login_required",
-   "checked_at": "2026-12-31T20:24:45+00:00"
+   "checked_at": "2027-01-01T20:24:54+00:00"
   },
   "bilibili": {
    "name": "Bilibili",
@@ -104,7 +104,7 @@
    "passed": 2,
    "total": 2,
    "note": "",
-   "checked_at": "2026-12-31T20:31:37+00:00"
+   "checked_at": "2027-01-01T20:34:08+00:00"
   },
   "streamable": {
    "name": "Streamable",
@@ -112,7 +112,7 @@
    "passed": 2,
    "total": 2,
    "note": "",
-   "checked_at": "2026-12-31T20:31:58+00:00"
+   "checked_at": "2027-01-01T20:34:36+00:00"
   },
   "tumblr": {
    "name": "Tumblr",
@@ -120,7 +120,7 @@
    "passed": 0,
    "total": 2,
    "note": "network",
-   "checked_at": "2026-12-31T20:32:13+00:00"
+   "checked_at": "2027-01-01T20:34:53+00:00"
   },
   "bluesky": {
    "name": "Bluesky",
@@ -128,7 +128,7 @@
    "passed": 1,
    "total": 2,
    "note": "extraction_failed",
-   "checked_at": "2026-12-31T20:32:28+00:00"
+   "checked_at": "2027-01-01T20:35:10+00:00"
   }
  }
 }
